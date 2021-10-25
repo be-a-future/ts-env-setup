@@ -1,4 +1,4 @@
-import { getEnvironmentVariables } from '../tools';
+import { getEnvironmentVariables } from '../index';
 
 describe('Test of tools', () => {
   it('Should parse required string correctly', () => {
