@@ -1,13 +1,10 @@
-type Optional<T> = T | undefined;
+import { Optional, pipe } from 'fputils';
 
 export const getEnvironmentVariables = (environmentData = process.env) => {
   const required: string[] = [];
 
   const string = (property: string): Optional<string> => environmentData[property] as string;
-  const number = (property: string): Optional<number> => {
-    const value = string(property);
-    return value ? parseInt(value, 10) : undefined;
-  };
+  const number = (property: string): Optional<number> => pipe(string(property), (value) => (value ? parseInt(value, 10) : undefined));
   const boolean = (property: string): Optional<boolean> => {
     if (string(property) === 'true') {
       return true;
