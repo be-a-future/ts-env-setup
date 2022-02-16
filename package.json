@@ -1,6 +1,6 @@
 {
   "name": "environment-configuration",
-  "version": "2.88.0",
+  "version": "2.89.0",
   "packageManager": "yarn@3.0.1",
   "main": "./build/index.js",
   "types": "./build/index.d.ts",
