@@ -1,4 +1,4 @@
-import { Optional, pipe } from 'fputils';
+import { Optional, pipe } from './utils';
 
 export const getEnvironmentVariables = (environmentData = process.env) => {
   const required: string[] = [];
