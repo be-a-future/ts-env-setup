@@ -19,7 +19,7 @@ describe('envValidation', () => {
             expect(isObject({})).toEqual(true);
         });
 
-        it('should return false for a non-object value', () => {
+        it('should return false for a non-object value.', () => {
             expect(isObject(undefined)).toEqual(false);
             expect(isObject(null)).toEqual(false);
             expect(isObject([])).toEqual(false);
