@@ -1,7 +1,9 @@
-import { Optional, pipe } from './utils';
+import {Optional, pipe} from './utils';
+import {IObj, validate} from "./validation";
 
 export const getEnvironmentVariables = (environmentData = process.env) => {
   const required: string[] = [];
+  const validationErrors: {key: string; message: string}[] = []
 
   const string = (property: string): Optional<string> => environmentData[property] as string;
   const number = (property: string): Optional<number> => pipe(string(property), (value) => (value ? parseInt(value, 10) : undefined));
@@ -28,7 +30,7 @@ export const getEnvironmentVariables = (environmentData = process.env) => {
     return result;
   };
 
-  const getMissing = () => required.filter((v) => !string(v));
+  const getErrors = ( ) => ( { required: required.filter((v) => !string(v)), validationErrors } )
 
   const collectRequired =
     <T>(fn: (property: string) => Optional<T>) =>
@@ -37,14 +39,25 @@ export const getEnvironmentVariables = (environmentData = process.env) => {
       return fn(name) as T;
     };
 
+  const jsonValidation = (data: IObj[]) => {
+    const result = validate(data);
+
+    if (result.errors && result.errors?.length > 0) {
+      result.errors.forEach(error => validationErrors.push(error));
+    }
+    return result.result;
+  }
+
   return {
     string,
     boolean,
     number,
+    jsonValidation,
     array,
     stringRequired: collectRequired(string),
     booleanRequired: collectRequired(boolean),
     numberRequired: collectRequired(number),
-    getMissing,
+    getErrors,
+    validationErrors
   };
 };
