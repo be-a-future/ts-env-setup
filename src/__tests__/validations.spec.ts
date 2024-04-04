@@ -4,7 +4,7 @@ import {
     validateArrayOfObjects,
     isObject,
     getValidationSchemaErrors,
-    IObj,
+    IValidationSchema,
     validate, getMissingKeys, getMissingKeysForMany,
 } from '../validation';
 
@@ -178,7 +178,7 @@ describe('envValidation', () => {
 
         it('should return error for array with non-object elements', () => {
             const arrayWithNonObjects = [1, 'string', true];
-            const result = validateArrayOfObjects(arrayWithNonObjects as unknown as IObj[]);
+            const result = validateArrayOfObjects(arrayWithNonObjects as unknown as IValidationSchema[]);
             expect(result).toEqual([{ key: 'typeError', message: `Parsed value is not an Object! Received: [1,"string",true]` }]);
         });
 
@@ -192,7 +192,7 @@ describe('envValidation', () => {
     describe('getValidationSchemaErrors', () => {
         it('should return an error if schema contains non-object elements', () => {
             const invalidSchema = [1, 2, 3];
-            const result = getValidationSchemaErrors(invalidSchema as unknown as IObj[]);
+            const result = getValidationSchemaErrors(invalidSchema as unknown as IValidationSchema[]);
             expect(result).toEqual([
                 { key: 'typeError', message: `Object '1' is missing keys: ["key","type","value"]` },
                 { key: 'typeError', message: `Object '2' is missing keys: ["key","type","value"]` },
@@ -202,7 +202,7 @@ describe('envValidation', () => {
 
         it('should return an error if schema objects have missing keys', () => {
             const invalidSchema = [{}, {}, {}];
-            const result = getValidationSchemaErrors(invalidSchema as IObj[]);
+            const result = getValidationSchemaErrors(invalidSchema as IValidationSchema[]);
             expect(result).toEqual([
                 { key: 'typeError', message: `Object '{}' is missing keys: ["key","type","value"]` },
                 { key: 'typeError', message: `Object '{}' is missing keys: ["key","type","value"]` },
@@ -216,7 +216,7 @@ describe('envValidation', () => {
                 { key: 'age', value: 25, type: 'number' },
                 { key: 'isStudent', value: true, type: 'bool' },
             ];
-            const result = getValidationSchemaErrors(invalidSchema as IObj[]);
+            const result = getValidationSchemaErrors(invalidSchema as IValidationSchema[]);
             expect(result).toEqual([{ key: 'isStudent', message: `Type 'bool' is not valid type.` }]);
         });
 
@@ -226,7 +226,7 @@ describe('envValidation', () => {
                 { key: 'age', value: 25, type: 'number' },
                 { key: 'isStudent', value: true, type: 'boolean' },
             ];
-            const result = getValidationSchemaErrors(schema as IObj[]);
+            const result = getValidationSchemaErrors(schema as IValidationSchema[]);
             expect(result).toEqual([]);
         });
     });
@@ -296,7 +296,7 @@ describe('envValidation', () => {
 
         it('should return errors for an array of non-objects', () => {
             const source = [1, 'string', true];
-            const result = validate(source as unknown as IObj[]);
+            const result = validate(source as unknown as IValidationSchema[]);
             expect(result).toEqual({
                 errors: [{ key: 'typeError', message: `Parsed value is not an Object! Received: [1,"string",true]` }],
             });
@@ -307,7 +307,7 @@ describe('envValidation', () => {
                 { key: 'name', value: 'Jakub', type: 'string' },
                 { key: 'age', value: 25 },
             ];
-            const result = validate(source as IObj[]);
+            const result = validate(source as IValidationSchema[]);
             expect(result).toEqual({
                 errors: [{ key: 'typeError', message: `Object '{"key":"age","value":25}' is missing keys: ["type"]` }],
             });

@@ -1,6 +1,6 @@
 import {is, isEmpty} from "./utils";
 
-export interface IObj {
+export interface IValidationSchema {
     key: string;
     type: 'string' | 'number' | 'boolean'
     value?: string | number | boolean;
@@ -17,7 +17,7 @@ export interface IResult {
 }
 
 export interface IResValue {
-    [key: string]: IObj['value'];
+    [key: string]: IValidationSchema['value'];
 }
 export const getMissingKeys = <T extends object>(source: T, requiredKeys: string[]) => ({
     source,
@@ -26,9 +26,9 @@ export const getMissingKeys = <T extends object>(source: T, requiredKeys: string
 
 export const getMissingKeysForMany = <T extends object>(source: T[], requiredKeys: string[]) => source.map((s) => getMissingKeys(s, requiredKeys));
 export const isObject = (item: unknown): boolean => Boolean(item) && typeof item === 'object' && !Array.isArray(item) && !(item instanceof Date);
-export const hasCorrectType = (obj: IObj) => typeof obj.value === obj.type;
+export const hasCorrectType = (obj: IValidationSchema) => typeof obj.value === obj.type;
 
-export const validateArrayOfObjects = (array: IObj[]): IErrorValidation[] => {
+export const validateArrayOfObjects = (array: IValidationSchema[]): IErrorValidation[] => {
     if (!Array.isArray(array)) {
         return [{ key: 'typeError', message: `Parsed value is not an Array! Received: ${JSON.stringify(array)}` }];
     }
@@ -37,8 +37,8 @@ export const validateArrayOfObjects = (array: IObj[]): IErrorValidation[] => {
     }
     return [];
 };
-export const getValidationSchemaErrors = (schema: IObj[]): IErrorValidation[] => {
-    const keys: Array<keyof IObj> = ['key', 'type', 'value'];
+export const getValidationSchemaErrors = (schema: IValidationSchema[]): IErrorValidation[] => {
+    const keys: Array<keyof IValidationSchema> = ['key', 'type', 'value'];
     const withMissingKeys = getMissingKeysForMany(schema, keys).filter(obj => obj.missingKeys.length > 0);
     if (withMissingKeys.some(arr => arr.missingKeys.length > 0)) {
         return withMissingKeys.map((obj) => ({key: 'typeError', message: `Object '${JSON.stringify(obj.source)}' is missing keys: ${JSON.stringify(obj.missingKeys)}`}));
@@ -51,7 +51,7 @@ export const getValidationSchemaErrors = (schema: IObj[]): IErrorValidation[] =>
     return [];
 };
 
-export const getValidatedSchema = (schema: IObj[]): IResult => {
+export const getValidatedSchema = (schema: IValidationSchema[]): IResult => {
     return schema.reduce(
         (acc, curr) => {
             if (hasCorrectType(curr)) {
@@ -65,7 +65,7 @@ export const getValidatedSchema = (schema: IObj[]): IResult => {
     );
 };
 
-export const validate = (source: IObj[]): IResult => {
+export const validate = (source: IValidationSchema[]): IResult => {
     const arrayOfObjects = validateArrayOfObjects(source);
     if (!isEmpty(arrayOfObjects)) {
         return { errors: arrayOfObjects };
