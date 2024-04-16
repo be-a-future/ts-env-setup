@@ -8,7 +8,7 @@ import {
     validate, getMissingKeys, getMissingKeysForMany,
 } from '../validation';
 
-type IType = 'number' | 'string' | 'boolean';
+type IType = 'number' | 'string' | 'boolean' | 'object';
 describe('envValidation', () => {
     describe('isObject', () => {
         it('should return true for a non-empty object', () => {
@@ -156,6 +156,12 @@ describe('envValidation', () => {
         });
         it('should return true when correct type is provided - number', () => {
             expect(hasCorrectType({ key: 'age', type: 'number', value: 88 })).toEqual(true);
+        });
+        it('should return true when correct type is provided - object', () => {
+            expect(hasCorrectType({ key: 'point', type: 'object', value: { x: 1, y: 2 } })).toEqual(true);
+        });
+        it('should return false when provided string but required object', () => {
+            expect(hasCorrectType({ key: 'animal', value: 'cat', type: 'object' })).toEqual(false);
         });
     });
 

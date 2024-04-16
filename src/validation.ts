@@ -2,8 +2,8 @@ import {is, isEmpty} from "./utils";
 
 export interface IValidationSchema {
     key: string;
-    type: 'string' | 'number' | 'boolean'
-    value?: string | number | boolean;
+    type: 'string' | 'number' | 'boolean' | 'object'
+    value?: string | number | boolean | object;
 }
 
 export interface IErrorValidation {
@@ -43,7 +43,7 @@ export const getValidationSchemaErrors = (schema: IValidationSchema[]): IErrorVa
     if (withMissingKeys.some(arr => arr.missingKeys.length > 0)) {
         return withMissingKeys.map((obj) => ({key: 'typeError', message: `Object '${JSON.stringify(obj.source)}' is missing keys: ${JSON.stringify(obj.missingKeys)}`}));
     }
-    const validSchemaTypes = ['string', 'number', 'boolean'];
+    const validSchemaTypes = ['string', 'number', 'boolean', 'object'];
     const notValidSchemaTypes = schema?.filter((value) => !validSchemaTypes.includes(value.type));
     if (notValidSchemaTypes.length > 0) {
         return notValidSchemaTypes.map((obj) => ({ key: obj.key, message: `Type '${obj.type}' is not valid type.` }));
