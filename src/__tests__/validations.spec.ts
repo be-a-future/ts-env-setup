@@ -5,7 +5,7 @@ import {
     isObject,
     getValidationSchemaErrors,
     IValidationSchema,
-    validate, getMissingKeys, getMissingKeysForMany,
+    validate, getMissingKeys, getMissingKeysForMany, validateKeyValueTypeSchema,
 } from '../validation';
 
 type IType = 'number' | 'string' | 'boolean' | 'object';
@@ -198,7 +198,7 @@ describe('envValidation', () => {
     describe('getValidationSchemaErrors', () => {
         it('should return an error if schema contains non-object elements', () => {
             const invalidSchema = [1, 2, 3];
-            const result = getValidationSchemaErrors(invalidSchema as unknown as IValidationSchema[]);
+            const result = getValidationSchemaErrors(invalidSchema as unknown as IValidationSchema[], {});
             expect(result).toEqual([
                 { key: 'typeError', message: `Object '1' is missing keys: ["key","type","value"]` },
                 { key: 'typeError', message: `Object '2' is missing keys: ["key","type","value"]` },
@@ -208,7 +208,7 @@ describe('envValidation', () => {
 
         it('should return an error if schema objects have missing keys', () => {
             const invalidSchema = [{}, {}, {}];
-            const result = getValidationSchemaErrors(invalidSchema as IValidationSchema[]);
+            const result = getValidationSchemaErrors(invalidSchema as IValidationSchema[], {});
             expect(result).toEqual([
                 { key: 'typeError', message: `Object '{}' is missing keys: ["key","type","value"]` },
                 { key: 'typeError', message: `Object '{}' is missing keys: ["key","type","value"]` },
@@ -222,17 +222,27 @@ describe('envValidation', () => {
                 { key: 'age', value: 25, type: 'number' },
                 { key: 'isStudent', value: true, type: 'bool' },
             ];
-            const result = getValidationSchemaErrors(invalidSchema as IValidationSchema[]);
+            const result = getValidationSchemaErrors(invalidSchema as IValidationSchema[], {});
             expect(result).toEqual([{ key: 'isStudent', message: `Type 'bool' is not valid type.` }]);
         });
 
-        it('should return valid result for a valid schema', () => {
+        it('should return non-error result if type mapping is defined', () => {
+            const invalidSchema = [
+                { key: 'name', value: 'Vincenzo', type: 'string' },
+                { key: 'age', value: 25, type: 'number' },
+                { key: 'isStudent', value: true, type: 'bool' },
+            ];
+            const result = getValidationSchemaErrors(invalidSchema as IValidationSchema[], { customTypeMapping: { bool: 'boolean' } });
+            expect(result).toEqual([]);
+        });
+
+        it('should return non-error result for a valid schema', () => {
             const schema = [
                 { key: 'name', value: 'Florian', type: 'string' },
                 { key: 'age', value: 25, type: 'number' },
                 { key: 'isStudent', value: true, type: 'boolean' },
             ];
-            const result = getValidationSchemaErrors(schema as IValidationSchema[]);
+            const result = getValidationSchemaErrors(schema as IValidationSchema[], {});
             expect(result).toEqual([]);
         });
     });
@@ -288,13 +298,49 @@ describe('envValidation', () => {
     });
 
     describe('validate', () => {
+       it('should return error, when required field is missing', () => {
+          const source = {
+              one: 2,
+              three: 'four',
+              fifth: true
+          };
+
+           expect(validate(source, { required: ['six']})).toEqual({
+               errors: [{key: "typeError", message: `Object '{"one":2,"three":"four","fifth":true}' is missing keys: ["six"]`}]
+           })
+       });
+
+        it('should return error, when type of field value is incorrect', () => {
+            const source = {
+                one: 2,
+                three: 'four',
+                fifth: true
+            };
+
+            expect(validate(source, { typeValidation: { three: 'number' } })).toEqual({
+                errors: [{key: "jsonSemanticError", message: "Field: three: Value 'four' of type 'string' is not assignable to type 'number'" }]
+            })
+        });
+
+        it('should return validated json', () => {
+            const source = {
+                one: 2,
+                three: 'four',
+                six: true
+            };
+
+            expect(validate(source, { required: ['six'], typeValidation: { three: 'string' } })).toEqual({ errors:[], result: source })
+        });
+    });
+
+    describe('validateKeyValueTypeSchema', () => {
         it('should return valid result for a valid source', () => {
             const source = [
                 { key: 'name', value: 'Ladislav', type: 'string' as IType },
                 { key: 'age', value: 25, type: 'number' as IType },
                 { key: 'isStudent', value: true, type: 'boolean' as IType },
             ];
-            const result = validate(source);
+            const result = validateKeyValueTypeSchema(source, {});
             expect(result).toEqual({
                 result: {age: 25, isStudent: true, name: 'Ladislav',},
             });
@@ -302,7 +348,7 @@ describe('envValidation', () => {
 
         it('should return errors for an array of non-objects', () => {
             const source = [1, 'string', true];
-            const result = validate(source as unknown as IValidationSchema[]);
+            const result = validateKeyValueTypeSchema(source as unknown as IValidationSchema[], {});
             expect(result).toEqual({
                 errors: [{ key: 'typeError', message: `Parsed value is not an Object! Received: [1,"string",true]` }],
             });
@@ -313,7 +359,7 @@ describe('envValidation', () => {
                 { key: 'name', value: 'Jakub', type: 'string' },
                 { key: 'age', value: 25 },
             ];
-            const result = validate(source as IValidationSchema[]);
+            const result = validateKeyValueTypeSchema(source as IValidationSchema[], {});
             expect(result).toEqual({
                 errors: [{ key: 'typeError', message: `Object '{"key":"age","value":25}' is missing keys: ["type"]` }],
             });
@@ -325,7 +371,7 @@ describe('envValidation', () => {
                 { key: 'age', value: '25', type: 'number' as IType },
                 { key: 'isStudent', value: 'true', type: 'boolean' as IType },
             ];
-            const result = validate(source);
+            const result = validateKeyValueTypeSchema(source, {});
             expect(result).toEqual({
                 result: { name: 'Jan' },
                 errors: [

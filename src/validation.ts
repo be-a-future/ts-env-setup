@@ -1,8 +1,8 @@
-import {is, isEmpty} from "./utils";
+import {is, isArray, isEmpty} from "./utils";
 
 export interface IValidationSchema {
-    key: string;
-    type: 'string' | 'number' | 'boolean' | 'object'
+    [key: string]: any;
+    type: 'string' | 'number' | 'boolean' | 'object';
     value?: string | number | boolean | object;
 }
 
@@ -13,12 +13,26 @@ export interface IErrorValidation {
 
 export interface IResult {
     errors?: IErrorValidation[];
-    result?: IResValue;
+    result?: IResValue | Input;
 }
 
 export interface IResValue {
     [key: string]: IValidationSchema['value'];
 }
+export type ValueType = string | number | boolean | object;
+export type ValueTypeString = 'string' | 'number' | 'boolean' | 'object';
+export type InputObject = Record<string, ValueType>;
+export type Input = InputObject | InputObject[];
+
+export type ValidationRules = {
+    required?: string[];
+    typeValidation?: Record<string, ValueTypeString>;
+};
+
+export type KyeTypeValueValidationRules = {
+    customTypeMapping?: Record<string, ValueTypeString>
+} & ValidationRules;
+
 export const getMissingKeys = <T extends object>(source: T, requiredKeys: string[]) => ({
     source,
     missingKeys: requiredKeys.filter((requiredKey) => !Object.keys(source).includes(requiredKey)),
@@ -26,9 +40,9 @@ export const getMissingKeys = <T extends object>(source: T, requiredKeys: string
 
 export const getMissingKeysForMany = <T extends object>(source: T[], requiredKeys: string[]) => source.map((s) => getMissingKeys(s, requiredKeys));
 export const isObject = (item: unknown): boolean => Boolean(item) && typeof item === 'object' && !Array.isArray(item) && !(item instanceof Date);
-export const hasCorrectType = (obj: IValidationSchema) => typeof obj.value === obj.type;
+export const hasCorrectType = (obj: IValidationSchema, customTypesMapping?: Record<string, string>) => typeof obj.value === ((customTypesMapping && customTypesMapping[obj.type]) ?? obj.type);
 
-export const validateArrayOfObjects = (array: IValidationSchema[]): IErrorValidation[] => {
+export const validateArrayOfObjects = (array: Input): IErrorValidation[] => {
     if (!Array.isArray(array)) {
         return [{ key: 'typeError', message: `Parsed value is not an Array! Received: ${JSON.stringify(array)}` }];
     }
@@ -37,13 +51,13 @@ export const validateArrayOfObjects = (array: IValidationSchema[]): IErrorValida
     }
     return [];
 };
-export const getValidationSchemaErrors = (schema: IValidationSchema[]): IErrorValidation[] => {
-    const keys: Array<keyof IValidationSchema> = ['key', 'type', 'value'];
+export const getValidationSchemaErrors = (schema: IValidationSchema[], { customTypeMapping }: KyeTypeValueValidationRules): IErrorValidation[] => {
+    const keys: string[] = ['key', 'type', 'value'];
     const withMissingKeys = getMissingKeysForMany(schema, keys).filter(obj => obj.missingKeys.length > 0);
     if (withMissingKeys.some(arr => arr.missingKeys.length > 0)) {
         return withMissingKeys.map((obj) => ({key: 'typeError', message: `Object '${JSON.stringify(obj.source)}' is missing keys: ${JSON.stringify(obj.missingKeys)}`}));
     }
-    const validSchemaTypes = ['string', 'number', 'boolean', 'object'];
+    const validSchemaTypes = ['string', 'number', 'boolean', 'object', ...Object.keys(customTypeMapping ?? {})];
     const notValidSchemaTypes = schema?.filter((value) => !validSchemaTypes.includes(value.type));
     if (notValidSchemaTypes.length > 0) {
         return notValidSchemaTypes.map((obj) => ({ key: obj.key, message: `Type '${obj.type}' is not valid type.` }));
@@ -51,10 +65,10 @@ export const getValidationSchemaErrors = (schema: IValidationSchema[]): IErrorVa
     return [];
 };
 
-export const getValidatedSchema = (schema: IValidationSchema[]): IResult => {
+export const getValidatedSchema = (schema: IValidationSchema[], customTypesMapping?: Record<string, string>): IResult => {
     return schema.reduce(
         (acc, curr) => {
-            if (hasCorrectType(curr)) {
+            if (hasCorrectType(curr, customTypesMapping)) {
                 return { ...acc, result: { ...acc.result, [curr.key]: curr.value } };
             }
             const error: IErrorValidation = { key: curr.key, message: `Value '${curr.value}' of type '${typeof curr.value}' is not assignable to type '${curr.type}'` }
@@ -65,14 +79,43 @@ export const getValidatedSchema = (schema: IValidationSchema[]): IResult => {
     );
 };
 
-export const validate = (source: IValidationSchema[]): IResult => {
-    const arrayOfObjects = validateArrayOfObjects(source);
-    if (!isEmpty(arrayOfObjects)) {
+export const validateJsonSemantics = (input: InputObject, validation: ValidationRules): IErrorValidation[] => {
+    const withMissingKeys = validation.required && getMissingKeys(input, validation.required);
+    if (withMissingKeys?.missingKeys && withMissingKeys.missingKeys.length > 0) {
+        return [{key: 'typeError', message: `Object '${JSON.stringify(input)}' is missing keys: ${JSON.stringify(withMissingKeys.missingKeys)}`}];
+    }
+
+    const withIncorrectType = Object.entries(validation.typeValidation ?? {}).reduce((errors: IErrorValidation[], field) => input[field[0]] && typeof input[field[0]] !== field[1] ? [...errors, { key: 'jsonSemanticError', message: `Field: ${field[0]}: Value '${input[field[0]]}' of type '${typeof input[field[0]]}' is not assignable to type '${field[1]}'` }] : [...errors], []);
+    if (withIncorrectType) {
+        return withIncorrectType;
+    }
+
+    return [];
+}
+
+export const validate = (input: Input, validation: ValidationRules): IResult => {
+    const arrayOfObjects = isArray(input) && validateArrayOfObjects(input);
+    if (arrayOfObjects && !isEmpty(arrayOfObjects)) {
         return { errors: arrayOfObjects };
     }
-    const validationSchema = getValidationSchemaErrors(source);
-    if (!isEmpty(validationSchema)) {
-        return { errors: validationSchema };
+    const semanticErrors = (isArray(input) ? input : [input]).map((inputObject) => validateJsonSemantics(inputObject, validation)).flat();
+    if (!isEmpty(semanticErrors)) {
+        return { errors: semanticErrors };
     }
-    return getValidatedSchema(source);
+
+    return { errors: [], result: input }
+};
+
+export const validateKeyValueTypeSchema = (input: IValidationSchema[], validation: KyeTypeValueValidationRules) => {
+    const validatedSchema = validate(input, validation);
+    if (validatedSchema.errors?.length) {
+        return validatedSchema;
+    }
+
+    const validationSchemaErrors = getValidationSchemaErrors(input, validation);
+    if (validationSchemaErrors.length) {
+        return { errors: validationSchemaErrors };
+    }
+
+    return getValidatedSchema(input, validation.customTypeMapping);
 };

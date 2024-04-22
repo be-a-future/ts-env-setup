@@ -1,5 +1,12 @@
 import {Optional, pipe} from "./utils";
-import {IValidationSchema, validate} from "./validation";
+import {
+    Input,
+    IValidationSchema,
+    KyeTypeValueValidationRules,
+    validate,
+    validateKeyValueTypeSchema,
+    ValidationRules
+} from "./validation";
 
 export const getEnvironmentVariables = (environmentData = process.env) => {
     const required: string[] = [];
@@ -39,8 +46,17 @@ export const getEnvironmentVariables = (environmentData = process.env) => {
                 return fn(name) as T;
             };
 
-    const jsonValidation = (data: IValidationSchema[]) => {
-        const result = validate(data);
+    const jsonValidation = (data: Input, validation: ValidationRules) => {
+        const result = validate(data, validation);
+
+        if (result.errors && result.errors?.length > 0) {
+            result.errors.forEach(error => validationErrors.push(error));
+        }
+        return result.result;
+    }
+
+    const keyTypeValueValidation = (data: IValidationSchema[], validation: KyeTypeValueValidationRules) => {
+        const result = validateKeyValueTypeSchema(data, validation);
 
         if (result.errors && result.errors?.length > 0) {
             result.errors.forEach(error => validationErrors.push(error));
@@ -53,6 +69,7 @@ export const getEnvironmentVariables = (environmentData = process.env) => {
         boolean,
         number,
         jsonValidation,
+        keyTypeValueValidation,
         array,
         stringRequired: collectRequired(string),
         booleanRequired: collectRequired(boolean),
