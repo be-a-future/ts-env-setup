@@ -1,6 +1,6 @@
 {
   "name": "@bafx/env-setup",
-  "version": "1.52.0",
+  "version": "1.53.0",
   "main": "build/index.js",
   "scripts": {
     "build": "rm -rf build && tsc",
