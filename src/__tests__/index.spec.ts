@@ -1,97 +1,276 @@
 import { getEnvironmentVariables } from "../index";
 
-describe("Test of tools", () => {
-    it("Should parse required string correctly", () => {
-        const configurationData = { TEST_PROP: "Hello world" };
-        const env = getEnvironmentVariables(configurationData);
+describe("getEnvironmentVariables", () => {
+    describe("string", () => {
+        it("returns the raw value", () => {
+            const env = getEnvironmentVariables({ TEST_PROP: "Hello world" });
 
-        expect(env.stringRequired("TEST_PROP")).toEqual("Hello world");
-        expect(env.getErrors().validationErrors.length).toEqual(0);
+            expect(env.string("TEST_PROP")).toEqual("Hello world");
+            expect(env.getErrors().required).toEqual([]);
+        });
+
+        it("returns undefined when the variable is missing", () => {
+            const env = getEnvironmentVariables({});
+
+            expect(env.string("TEST_PROP")).toBeUndefined();
+            expect(env.getErrors().required).toEqual([]);
+        });
+
+        it("returns empty string as is", () =>
+            expect(getEnvironmentVariables({ TEST_PROP: "" }).string("TEST_PROP")).toEqual(""));
     });
 
-    it("Should parse not required string correctly and not be missing", () => {
-        const configurationData = {};
-        const env = getEnvironmentVariables(configurationData);
+    describe("number", () => {
+        it("parses an integer", () =>
+            expect(getEnvironmentVariables({ TEST_PROP: "42" }).number("TEST_PROP")).toEqual(42));
 
-        expect(env.string("TEST_PROP")).toEqual(undefined);
-        expect(env.getErrors().validationErrors.length).toEqual(0);
+        it("returns undefined when the variable is missing", () => {
+            const env = getEnvironmentVariables({});
+
+            expect(env.number("TEST_PROP")).toBeUndefined();
+            expect(env.getErrors().required).toEqual([]);
+        });
+
+        it("parses \"0\" to 0", () =>
+            expect(getEnvironmentVariables({ TEST_PROP: "0" }).number("TEST_PROP")).toEqual(0));
+        it("returns undefined for empty string", () =>
+            expect(getEnvironmentVariables({ TEST_PROP: "" }).number("TEST_PROP")).toBeUndefined());
+        it("truncates decimals", () =>
+            expect(getEnvironmentVariables({ TEST_PROP: "3.9" }).number("TEST_PROP")).toEqual(3));
+        it("parses negative numbers", () =>
+            expect(getEnvironmentVariables({ TEST_PROP: "-5" }).number("TEST_PROP")).toEqual(-5));
+        it("ignores surrounding whitespace", () =>
+            expect(getEnvironmentVariables({ TEST_PROP: " 7 " }).number("TEST_PROP")).toEqual(7));
     });
 
-    it("Should parse not required string correctly and not be missing", () => {
-        const configurationData = { TEST_PROP: "Hello world" };
-        const env = getEnvironmentVariables(configurationData);
+    describe("boolean", () => {
+        it("parses \"true\" to true", () =>
+            expect(getEnvironmentVariables({ TEST_PROP: "true" }).boolean("TEST_PROP")).toEqual(true));
+        it("parses \"false\" to false", () =>
+            expect(getEnvironmentVariables({ TEST_PROP: "false" }).boolean("TEST_PROP")).toEqual(false));
 
-        expect(env.string("TEST_PROP")).toEqual("Hello world");
-        expect(env.getErrors().validationErrors.length).toEqual(0);
+        it("returns undefined when the variable is missing", () => {
+            const env = getEnvironmentVariables({});
+
+            expect(env.boolean("TEST_PROP")).toBeUndefined();
+            expect(env.getErrors().required).toEqual([]);
+        });
+
+        it("returns undefined for empty string", () =>
+            expect(getEnvironmentVariables({ TEST_PROP: "" }).boolean("TEST_PROP")).toBeUndefined());
     });
 
-    it("Should add required value to missing when required string is not available", () => {
-        const configurationData = {};
-        const env = getEnvironmentVariables(configurationData);
+    describe("required", () => {
+        it("returns required string and reports nothing", () => {
+            const env = getEnvironmentVariables({ TEST_PROP: "Hello world" });
 
-        expect(env.stringRequired("TEST_PROP")).toEqual(undefined);
+            expect(env.stringRequired("TEST_PROP")).toEqual("Hello world");
+            expect(env.getErrors().required).toEqual([]);
+        });
 
-        expect(env.getErrors().required.length).toBeGreaterThan(0);
-        expect(env.getErrors().required.filter(m => m === "TEST_PROP").length).toBeGreaterThan(0);
+        it("returns required number and reports nothing", () => {
+            const env = getEnvironmentVariables({ PORT: "8080" });
+
+            expect(env.numberRequired("PORT")).toEqual(8080);
+            expect(env.getErrors().required).toEqual([]);
+        });
+
+        it("returns required boolean \"true\" and reports nothing", () => {
+            const env = getEnvironmentVariables({ TEST_PROP: "true" });
+
+            expect(env.booleanRequired("TEST_PROP")).toEqual(true);
+            expect(env.getErrors().required).toEqual([]);
+        });
+
+        it("returns required boolean \"false\" and reports nothing", () => {
+            const env = getEnvironmentVariables({ TEST_PROP: "false" });
+
+            expect(env.booleanRequired("TEST_PROP")).toEqual(false);
+            expect(env.getErrors().required).toEqual([]);
+        });
+
+        it("reports missing required string", () => {
+            const env = getEnvironmentVariables({});
+
+            expect(env.stringRequired("TEST_PROP")).toBeUndefined();
+            expect(env.getErrors().required).toEqual(["TEST_PROP"]);
+        });
+
+        it("reports missing required number", () => {
+            const env = getEnvironmentVariables({});
+
+            expect(env.numberRequired("TEST_PROP")).toBeUndefined();
+            expect(env.getErrors().required).toEqual(["TEST_PROP"]);
+        });
+
+        it("reports missing required boolean", () => {
+            const env = getEnvironmentVariables({});
+
+            expect(env.booleanRequired("TEST_PROP")).toBeUndefined();
+            expect(env.getErrors().required).toEqual(["TEST_PROP"]);
+        });
+
+        it("reports only the missing ones in call order", () => {
+            const env = getEnvironmentVariables({ A: "1" });
+            env.stringRequired("A");
+            env.stringRequired("B");
+            env.numberRequired("C");
+
+            expect(env.getErrors().required).toEqual(["B", "C"]);
+        });
+
+        it("treats empty string as missing", () => {
+            const env = getEnvironmentVariables({ TEST_PROP: "" });
+
+            expect(env.stringRequired("TEST_PROP")).toEqual("");
+            expect(env.getErrors().required).toEqual(["TEST_PROP"]);
+        });
+
+        it("does not register optional getters", () => {
+            const env = getEnvironmentVariables({});
+            env.string("A");
+            env.number("B");
+            env.boolean("C");
+
+            expect(env.getErrors().required).toEqual([]);
+        });
     });
 
-    it("Should parse required number correctly", () => {
-        const configurationData = { TEST_PROP: "42" };
-        const env = getEnvironmentVariables(configurationData);
+    describe("getErrors", () => {
+        it("re-evaluates required on every call", () => {
+            const data: NodeJS.ProcessEnv = {};
+            const env = getEnvironmentVariables(data);
+            env.stringRequired("TEST_PROP");
 
-        expect(env.numberRequired("TEST_PROP")).toEqual(42);
-        expect(env.getErrors().validationErrors.length).toEqual(0);
+            expect(env.getErrors().required).toEqual(["TEST_PROP"]);
+
+            data.TEST_PROP = "late";
+
+            expect(env.getErrors().required).toEqual([]);
+        });
+
+        it("exposes the same validationErrors array", () => {
+            const env = getEnvironmentVariables({});
+
+            expect(env.getErrors().validationErrors).toBe(env.validationErrors);
+            expect(env.validationErrors).toEqual([]);
+        });
+
+        it("returns a fresh required array on every call", () => {
+            const env = getEnvironmentVariables({});
+            env.stringRequired("TEST_PROP");
+            const first = env.getErrors().required;
+            const second = env.getErrors().required;
+
+            expect(first).not.toBe(second);
+            expect(first).toEqual(second);
+        });
     });
 
-    it("Should parse not required number correctly and not be missing", () => {
-        const configurationData = {};
-        const env = getEnvironmentVariables(configurationData);
+    describe("array", () => {
+        it("splits every indexed variable by comma", () => {
+            const env = getEnvironmentVariables({ ITEM_0: "value1, value2", ITEM_1: "value3, value4" });
 
-        expect(env.number("TEST_PROP")).toEqual(undefined);
-        expect(env.getErrors().validationErrors.length).toEqual(0);
+            expect(env.array("ITEM_", bits => bits)).toEqual([["value1", "value2"], ["value3", "value4"]]);
+        });
+
+        it("applies mapFunction to every row", () => {
+            const env = getEnvironmentVariables({ N_0: "1,2", N_1: "3" });
+
+            expect(env.array("N_", bits => bits.map(Number))).toEqual([[1, 2], [3]]);
+        });
+
+        it("passes bits of one row to mapFunction", () => {
+            const env = getEnvironmentVariables({ ITEM_0: "a,b", ITEM_1: "c,d,e" });
+
+            expect(env.array("ITEM_", bits => bits.length)).toEqual([2, 3]);
+        });
+
+        it("returns empty array when no row exists", () =>
+            expect(getEnvironmentVariables({}).array("ITEM_", bits => bits)).toEqual([]));
+        it("handles single row with single value", () =>
+            expect(getEnvironmentVariables({ ITEM_0: "a" }).array("ITEM_", bits => bits)).toEqual([["a"]]));
+        it("stops at the first gap in indexes", () =>
+            expect(getEnvironmentVariables({ ITEM_0: "a", ITEM_2: "c" }).array("ITEM_", bits => bits)).toEqual([[
+                "a",
+            ]]));
+        it("stops at an empty value", () =>
+            expect(getEnvironmentVariables({ ITEM_0: "", ITEM_1: "b" }).array("ITEM_", bits => bits)).toEqual([]));
+        it("starts at index 0", () =>
+            expect(getEnvironmentVariables({ ITEM_1: "b" }).array("ITEM_", bits => bits)).toEqual([]));
+        it("trims whitespace around values", () =>
+            expect(getEnvironmentVariables({ ITEM_0: " a , b " }).array("ITEM_", bits => bits)).toEqual([["a", "b"]]));
+        it("keeps empty bits between commas", () =>
+            expect(getEnvironmentVariables({ ITEM_0: "a,,b" }).array("ITEM_", bits => bits)).toEqual([["a", "", "b"]]));
+        it("keeps empty bit after trailing comma", () =>
+            expect(getEnvironmentVariables({ ITEM_0: "a," }).array("ITEM_", bits => bits)).toEqual([["a", ""]]));
+        it("appends index directly to the prefix", () =>
+            expect(getEnvironmentVariables({ ITEM0: "a", ITEM1: "b" }).array("ITEM", bits => bits)).toEqual([["a"], [
+                "b",
+            ]]));
+
+        it("does not register anything as required", () => {
+            const env = getEnvironmentVariables({});
+            env.array("ITEM_", bits => bits);
+
+            expect(env.getErrors().required).toEqual([]);
+        });
     });
 
-    it("Should add required number to missing when its not available", () => {
-        const configurationData = {};
-        const env = getEnvironmentVariables(configurationData);
+    describe("default process.env", () => {
+        const KEY = "ENV_SETUP_TEST_PROP";
 
-        expect(env.numberRequired("TEST_PROP")).toEqual(undefined);
-        expect(env.getErrors().required.length).toBeGreaterThan(0);
-        expect(env.getErrors().required.filter(m => m === "TEST_PROP").length).toBeGreaterThan(0);
+        afterEach(() => delete process.env[KEY]);
+
+        it("reads from process.env when no data is given", () => {
+            process.env[KEY] = "from-process";
+            const env = getEnvironmentVariables();
+
+            expect(env.string(KEY)).toEqual("from-process");
+        });
+
+        it("reports missing required variable from process.env", () => {
+            const env = getEnvironmentVariables();
+
+            expect(env.stringRequired(KEY)).toBeUndefined();
+            expect(env.getErrors().required).toEqual([KEY]);
+        });
     });
 
-    it("Should parse required boolean correctly and not be missing", () => {
-        const configurationData = { TEST_PROP: "false" };
-        const env = getEnvironmentVariables(configurationData);
+    // current behavior, kept until the finding is fixed
+    describe("known quirks", () => {
+        it("N-01 number parses \"12px\" to 12", () =>
+            expect(getEnvironmentVariables({ TEST_PROP: "12px" }).number("TEST_PROP")).toEqual(12));
+        it("N-01 number parses \"0x1A\" to 0", () =>
+            expect(getEnvironmentVariables({ TEST_PROP: "0x1A" }).number("TEST_PROP")).toEqual(0));
+        it("N-01 number returns NaN for \"abc\"", () =>
+            expect(getEnvironmentVariables({ TEST_PROP: "abc" }).number("TEST_PROP")).toBeNaN());
 
-        expect(env.booleanRequired("TEST_PROP")).toEqual(false);
-        expect(env.getErrors().validationErrors.length).toEqual(0);
-    });
+        it("N-01 numberRequired does not report NaN as missing", () => {
+            const env = getEnvironmentVariables({ TEST_PROP: "abc" });
 
-    it("Should parse not required boolean correctly and not be missing", () => {
-        const configurationData = {};
-        const env = getEnvironmentVariables(configurationData);
+            expect(env.numberRequired("TEST_PROP")).toBeNaN();
+            expect(env.getErrors().required).toEqual([]);
+        });
 
-        expect(env.boolean("TEST_PROP")).toEqual(undefined);
-        expect(env.getErrors().validationErrors.length).toEqual(0);
-    });
+        it.each(["TRUE", "True", "1", "0", "yes", "no", " true", "true "])(
+            "N-02 boolean returns undefined for \"%s\"",
+            value => expect(getEnvironmentVariables({ TEST_PROP: value }).boolean("TEST_PROP")).toBeUndefined(),
+        );
 
-    it("Should add required boolean to missing when its not available", () => {
-        const configurationData = {};
-        const env = getEnvironmentVariables(configurationData);
+        it("N-02 booleanRequired does not report unparsable value as missing", () => {
+            const env = getEnvironmentVariables({ TEST_PROP: "yes" });
 
-        expect(env.booleanRequired("TEST_PROP")).toEqual(undefined);
-        expect(env.getErrors().required.length).toBeGreaterThan(0);
-        expect(env.getErrors().required.filter(m => m === "TEST_PROP").length).toBeGreaterThan(0);
-    });
+            expect(env.booleanRequired("TEST_PROP")).toBeUndefined();
+            expect(env.getErrors().required).toEqual([]);
+        });
 
-    it("Should correctly parse array", () => {
-        const configurationData = { ITEM_0: "value1, value2", ITEM_1: "value3, value4" };
-        const env = getEnvironmentVariables(configurationData);
+        it("N-03 required keeps duplicates", () => {
+            const env = getEnvironmentVariables({});
+            env.stringRequired("TEST_PROP");
+            env.stringRequired("TEST_PROP");
 
-        expect(env.array("ITEM_", prop => prop)).toEqual([
-            ["value1", "value2"],
-            ["value3", "value4"],
-        ]);
+            expect(env.getErrors().required).toEqual(["TEST_PROP", "TEST_PROP"]);
+        });
     });
 });
