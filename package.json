@@ -1,24 +1,24 @@
 {
-  "name": "@bafx/env-setup",
-  "version": "1.55.0",
-  "main": "build/index.js",
-  "scripts": {
-    "build": "rm -rf build && tsc",
-    "test": "jest"
-  },
-  "devDependencies": {
-    "@types/jest": "^27.4.1",
-    "@types/node": "^18.18.3",
-    "jest": "^27.5.1",
-    "ts-jest": "^27.1.4",
-    "typescript": "5.2.2"
-  },
-  "packageManager": "yarn@3.6.4",
-  "engines": {
-    "node": ">=18.18.0"
-  },
-  "volta": {
-    "node": "18.18.0",
-    "yarn": "3.6.4"
-  }
+    "name":  "@bafx/env-setup",
+    "version":  "1.55.0",
+    "main":  "build/index.js",
+    "scripts":  {
+                    "build":  "rm -rf build \u0026\u0026 tsc",
+                    "test":  "jest"
+                },
+    "devDependencies":  {
+                            "@types/jest":  "^27.4.1",
+                            "@types/node":  "^18.18.3",
+                            "jest":  "^27.5.1",
+                            "ts-jest":  "^27.1.4",
+                            "typescript":  "5.2.2"
+                        },
+    "packageManager":  "yarn@3.6.4",
+    "engines":  {
+                    "node":  "\u003e=18.18.0"
+                },
+    "volta":  {
+                  "node":  "18.18.0",
+                  "yarn":  "3.6.4"
+              }
 }
