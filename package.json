@@ -11,7 +11,7 @@
     "@types/node": "^22.20.5",
     "jest": "^27.5.1",
     "ts-jest": "^27.1.4",
-    "typescript": "5.2.2"
+    "typescript": "6.0.3"
   },
   "engines": {
     "node": ">=22"
