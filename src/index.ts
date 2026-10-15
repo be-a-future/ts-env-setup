@@ -1,2 +1,2 @@
-export * from './getEnvironmentVariables'
-export { IValidationSchema } from './validation';
+export * from "./getEnvironmentVariables";
+export { IValidationSchema } from "./validation";
