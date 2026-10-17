@@ -126,7 +126,7 @@ export function validateJsonSemantics(input: InputObject, validation: Validation
             const value = input[name];
             const actual = typeof value;
 
-            return value && actual !== type
+            return value !== undefined && actual !== type
                 ? [...errors, {
                     key: "jsonSemanticError",
                     message: `Field: ${name}: Value '${value}' of type '${actual}' is not assignable to type '${type}'`,

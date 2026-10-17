@@ -413,6 +413,37 @@ describe("envValidation", () => {
                 },
             ]));
 
+        it("N-07 checks the type of false", () => {
+            expect(validateJsonSemantics({ enabled: false }, { typeValidation: { enabled: "boolean" } })).toEqual([]);
+            expect(validateJsonSemantics({ enabled: false }, { typeValidation: { enabled: "string" } })).toEqual([{
+                key: "jsonSemanticError",
+                message: "Field: enabled: Value 'false' of type 'boolean' is not assignable to type 'string'",
+            }]);
+        });
+
+        it("N-07 checks the type of 0", () => {
+            expect(validateJsonSemantics({ count: 0 }, { typeValidation: { count: "number" } })).toEqual([]);
+            expect(validateJsonSemantics({ count: 0 }, { typeValidation: { count: "string" } })).toEqual([{
+                key: "jsonSemanticError",
+                message: "Field: count: Value '0' of type 'number' is not assignable to type 'string'",
+            }]);
+        });
+
+        it("N-07 checks the type of empty string", () => {
+            expect(validateJsonSemantics({ name: "" }, { typeValidation: { name: "string" } })).toEqual([]);
+            expect(validateJsonSemantics({ name: "" }, { typeValidation: { name: "number" } })).toEqual([{
+                key: "jsonSemanticError",
+                message: "Field: name: Value '' of type 'string' is not assignable to type 'number'",
+            }]);
+        });
+
+        it("N-07 checks the type of null", () =>
+            expect(validateJsonSemantics({ a: null } as unknown as InputObject, { typeValidation: { a: "string" } }))
+                .toEqual([{
+                    key: "jsonSemanticError",
+                    message: "Field: a: Value 'null' of type 'object' is not assignable to type 'string'",
+                }]));
+
         it("N-13 always returns an array", () => {
             expect(Array.isArray(validateJsonSemantics({}, {}))).toEqual(true);
             expect(Array.isArray(validateJsonSemantics({ a: "x" }, { typeValidation: { a: "number" } }))).toEqual(true);
@@ -560,13 +591,6 @@ describe("envValidation", () => {
             expect(hasCorrectType({ key: "x", type: "object", value: [] })).toEqual(true);
             expect(hasCorrectType({ key: "x", type: "object", value: new Date() })).toEqual(true);
         });
-
-        it("N-07 validateJsonSemantics skips type validation for false", () =>
-            expect(validateJsonSemantics({ enabled: false }, { typeValidation: { enabled: "string" } })).toEqual([]));
-        it("N-07 validateJsonSemantics skips type validation for 0", () =>
-            expect(validateJsonSemantics({ count: 0 }, { typeValidation: { count: "string" } })).toEqual([]));
-        it("N-07 validateJsonSemantics skips type validation for empty string", () =>
-            expect(validateJsonSemantics({ name: "" }, { typeValidation: { name: "number" } })).toEqual([]));
 
         it("N-08 getMissingKeys treats key with undefined value as present", () =>
             expect(getMissingKeys({ a: undefined }, ["a"]).missingKeys).toEqual([]));
