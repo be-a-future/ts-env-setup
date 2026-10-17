@@ -14,8 +14,7 @@ import {
     validateKeyValueTypeSchema,
 } from "../validation";
 
-type IType = "number" | "string" | "boolean" | "object";
-describe("envValidation", () => {
+describe("validation", () => {
     describe("isObject", () => {
         it("returns true for a non-empty object", () => {
             expect(isObject({ key: "value" })).toEqual(true);
@@ -193,10 +192,10 @@ describe("envValidation", () => {
 
     describe("validateArrayOfObjects", () => {
         it("returns empty array for an array of objects", () => {
-            const array = [
-                { key: "name", value: "Robert", type: "string" as IType },
-                { key: "age", value: 25, type: "number" as IType },
-                { key: "isStudent", value: true, type: "boolean" as IType },
+            const array: IValidationSchema[] = [
+                { key: "name", value: "Robert", type: "string" },
+                { key: "age", value: 25, type: "number" },
+                { key: "isStudent", value: true, type: "boolean" },
             ];
             const result = validateArrayOfObjects(array);
             expect(result).toEqual([]);
@@ -204,7 +203,7 @@ describe("envValidation", () => {
 
         it("returns error for non-array input", () => {
             const nonArray = "not an array";
-            const result = validateArrayOfObjects(nonArray as unknown as any[]);
+            const result = validateArrayOfObjects(nonArray as unknown as Input);
             expect(result).toEqual([{
                 key: "typeError",
                 message: `Parsed value is not an Array! Received: "not an array"`,
@@ -320,10 +319,10 @@ describe("envValidation", () => {
 
     describe("getValidatedSchema", () => {
         it("returns valid result for a valid schema", () => {
-            const schema = [
-                { key: "name", type: "string" as IType, value: "Petr" },
-                { key: "age", type: "number" as IType, value: 25 },
-                { key: "isStudent", type: "boolean" as IType, value: true },
+            const schema: IValidationSchema[] = [
+                { key: "name", type: "string", value: "Petr" },
+                { key: "age", type: "number", value: 25 },
+                { key: "isStudent", type: "boolean", value: true },
             ];
             const result = getValidatedSchema(schema);
             expect(result).toEqual({
@@ -342,9 +341,9 @@ describe("envValidation", () => {
         });
 
         it("overwrites earlier values of duplicate keys", () => {
-            const schema = [
-                { key: "name", type: "string" as IType, value: "Petr" },
-                { key: "name", type: "string" as IType, value: "Pavel" },
+            const schema: IValidationSchema[] = [
+                { key: "name", type: "string", value: "Petr" },
+                { key: "name", type: "string", value: "Pavel" },
             ];
             const result = getValidatedSchema(schema);
             expect(result).toEqual({
@@ -355,10 +354,10 @@ describe("envValidation", () => {
         });
 
         it("handles schema with missing values", () => {
-            const schema = [
-                { key: "name", type: "string" as IType, value: "David" },
-                { key: "age", type: "number" as IType },
-                { key: "isStudent", type: "boolean" as IType, value: true },
+            const schema: IValidationSchema[] = [
+                { key: "name", type: "string", value: "David" },
+                { key: "age", type: "number" },
+                { key: "isStudent", type: "boolean", value: true },
             ];
             const result = getValidatedSchema(schema);
             expect(result).toEqual({
@@ -524,10 +523,10 @@ describe("envValidation", () => {
 
     describe("validateKeyValueTypeSchema", () => {
         it("returns valid result for a valid source", () => {
-            const source = [
-                { key: "name", value: "Ladislav", type: "string" as IType },
-                { key: "age", value: 25, type: "number" as IType },
-                { key: "isStudent", value: true, type: "boolean" as IType },
+            const source: IValidationSchema[] = [
+                { key: "name", value: "Ladislav", type: "string" },
+                { key: "age", value: 25, type: "number" },
+                { key: "isStudent", value: true, type: "boolean" },
             ];
             const result = validateKeyValueTypeSchema(source, {});
             expect(result).toEqual({
@@ -555,10 +554,10 @@ describe("envValidation", () => {
         });
 
         it("returns errors for schema with invalid types", () => {
-            const source = [
-                { key: "name", value: "Jan", type: "string" as IType },
-                { key: "age", value: "25", type: "number" as IType },
-                { key: "isStudent", value: "true", type: "boolean" as IType },
+            const source: IValidationSchema[] = [
+                { key: "name", value: "Jan", type: "string" },
+                { key: "age", value: "25", type: "number" },
+                { key: "isStudent", value: "true", type: "boolean" },
             ];
             const result = validateKeyValueTypeSchema(source, {});
             expect(result).toEqual({
