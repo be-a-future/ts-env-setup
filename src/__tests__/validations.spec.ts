@@ -412,6 +412,11 @@ describe("envValidation", () => {
                     message: "Field: enabled: Value 'yes' of type 'string' is not assignable to type 'boolean'",
                 },
             ]));
+
+        it("N-13 always returns an array", () => {
+            expect(Array.isArray(validateJsonSemantics({}, {}))).toEqual(true);
+            expect(Array.isArray(validateJsonSemantics({ a: "x" }, { typeValidation: { a: "number" } }))).toEqual(true);
+        });
     });
 
     describe("validate", () => {
@@ -590,10 +595,5 @@ describe("envValidation", () => {
             expect(validate("str" as unknown as Input, {})).toEqual({ errors: [], result: "str" }));
         it("N-11 validate throws on null with required rules", () =>
             expect(() => validate(null as unknown as Input, { required: ["a"] })).toThrow(TypeError));
-
-        it("N-13 validateJsonSemantics always returns an array", () => {
-            expect(Array.isArray(validateJsonSemantics({}, {}))).toEqual(true);
-            expect(Array.isArray(validateJsonSemantics({ a: "x" }, { typeValidation: { a: "number" } }))).toEqual(true);
-        });
     });
 });

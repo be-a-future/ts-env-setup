@@ -3,9 +3,8 @@ module.exports = {
     rootDir: "src",
     coverageDirectory: "<rootDir>/../coverage",
     collectCoverageFrom: ["**/*.ts", "!**/__tests__/**", "!**/*.d.ts"],
-    // one uncovered statement, branch and line left, the dead branch in validateJsonSemantics
     coverageThreshold: {
-        global: { statements: 99, branches: 98, functions: 100, lines: 98 },
+        global: { statements: 100, branches: 100, functions: 100, lines: 100 },
     },
     transform: {
         "^.+\\.tsx?$": ["ts-jest", { diagnostics: { ignoreCodes: [151002] } }],

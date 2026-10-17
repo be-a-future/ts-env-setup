@@ -113,31 +113,30 @@ export function validateJsonSemantics(input: InputObject, validation: Validation
     const withMissingKeys = validation.required && getMissingKeys(input, validation.required);
 
     if (withMissingKeys?.missingKeys && withMissingKeys.missingKeys.length > 0) {
+        const missingKeys = JSON.stringify(withMissingKeys.missingKeys);
+
         return [{
             key: "typeError",
-            message: `Object '${JSON.stringify(input)}' is missing keys: ${
-                JSON.stringify(withMissingKeys.missingKeys)
-            }`,
+            message: `Object '${JSON.stringify(input)}' is missing keys: ${missingKeys}`,
         }];
     }
 
     const withIncorrectType = Object.entries(validation.typeValidation ?? {}).reduce(
-        (errors: IErrorValidation[], field) =>
-            input[field[0]] && typeof input[field[0]] !== field[1]
+        (errors: IErrorValidation[], [name, type]) => {
+            const value = input[name];
+            const actual = typeof value;
+
+            return value && actual !== type
                 ? [...errors, {
                     key: "jsonSemanticError",
-                    message: `Field: ${field[0]}: Value '${
-                        input[field[0]]
-                    }' of type '${typeof input[field[0]]}' is not assignable to type '${field[1]}'`,
+                    message: `Field: ${name}: Value '${value}' of type '${actual}' is not assignable to type '${type}'`,
                 }]
-                : [...errors],
+                : [...errors];
+        },
         [],
     );
 
-    if (withIncorrectType)
-        return withIncorrectType;
-
-    return [];
+    return withIncorrectType;
 }
 
 export function validate(input: Input, validation: ValidationRules): IResult {
