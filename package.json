@@ -5,6 +5,8 @@
   "scripts": {
     "build": "rm -rf build && tsc",
     "test": "jest",
+    "test:coverage": "jest --coverage",
+    "test:ci": "jest --ci --coverage",
     "fmt": "dprint fmt",
     "fmt:check": "dprint check"
   },
