@@ -258,6 +258,18 @@ describe("getEnvironmentVariables", () => {
 
             expect(env.getErrors().required).toEqual([]);
         });
+
+        it("N-03 lists each required name once in first call order", () => {
+            const env = getEnvironmentVariables({ C: "abc" });
+            env.stringRequired("A");
+            env.numberRequired("B");
+            env.booleanRequired("A");
+            env.numberRequired("C");
+            env.numberRequired("C");
+            env.stringRequired("B");
+
+            expect(env.getErrors().required).toEqual(["A", "B", "C"]);
+        });
     });
 
     describe("getErrors", () => {
@@ -358,17 +370,6 @@ describe("getEnvironmentVariables", () => {
 
             expect(env.stringRequired(KEY)).toBeUndefined();
             expect(env.getErrors().required).toEqual([KEY]);
-        });
-    });
-
-    // current behavior, kept until the finding is fixed
-    describe("known quirks", () => {
-        it("N-03 required keeps duplicates", () => {
-            const env = getEnvironmentVariables({});
-            env.stringRequired("TEST_PROP");
-            env.stringRequired("TEST_PROP");
-
-            expect(env.getErrors().required).toEqual(["TEST_PROP", "TEST_PROP"]);
         });
     });
 });

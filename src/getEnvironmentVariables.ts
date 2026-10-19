@@ -73,7 +73,8 @@ export function getEnvironmentVariables(environmentData = process.env) {
     const getErrors = () => ({ required: required.filter(v => !string(v) || invalid.has(v)), validationErrors });
 
     const collectRequired = <T>(fn: (property: string) => Optional<T>) => (name: string): T => {
-        required.push(name);
+        if (!required.includes(name))
+            required.push(name);
 
         return fn(name) as T;
     };
