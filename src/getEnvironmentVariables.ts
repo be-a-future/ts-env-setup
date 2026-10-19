@@ -39,14 +39,19 @@ export function getEnvironmentVariables(environmentData = process.env) {
             return value !== "" && Number.isInteger(n) ? n : undefined;
         }, "an integer");
 
-    const boolean = (property: string): Optional<boolean> => {
-        if (string(property) === "true")
-            return true;
-        if (string(property) === "false")
-            return false;
+    const boolean = (property: string): Optional<boolean> =>
+        parse(property, value => {
+            switch (value.toLowerCase()) {
+                case "true":
+                case "1":
+                    return true;
+                case "false":
+                case "0":
+                    return false;
+            }
 
-        return;
-    };
+            return;
+        }, "a boolean");
 
     const array = <T>(property: string, mapFunction: (bits: string[]) => T) => getArray(property).map(mapFunction);
 

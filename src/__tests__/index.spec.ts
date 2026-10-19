@@ -107,10 +107,47 @@ describe("getEnvironmentVariables", () => {
 
             expect(env.boolean("TEST_PROP")).toBeUndefined();
             expect(env.getErrors().required).toEqual([]);
+            expect(env.validationErrors).toEqual([]);
         });
 
-        it("returns undefined for empty string", () =>
-            expect(getEnvironmentVariables({ TEST_PROP: "" }).boolean("TEST_PROP")).toBeUndefined());
+        it("returns undefined for empty string", () => {
+            const env = getEnvironmentVariables({ TEST_PROP: "" });
+
+            expect(env.boolean("TEST_PROP")).toBeUndefined();
+            expect(env.validationErrors).toEqual([]);
+        });
+
+        it.each(["TRUE", "True", " true", "true ", "1", " 1 "])(
+            "N-02 parses \"%s\" to true",
+            value => expect(getEnvironmentVariables({ TEST_PROP: value }).boolean("TEST_PROP")).toEqual(true),
+        );
+        it.each(["FALSE", "False", " false", "false ", "0", " 0 "])(
+            "N-02 parses \"%s\" to false",
+            value => expect(getEnvironmentVariables({ TEST_PROP: value }).boolean("TEST_PROP")).toEqual(false),
+        );
+
+        it.each(["yes", "no", "on", "2", "truthy"])("N-02 rejects \"%s\"", value => {
+            const env = getEnvironmentVariables({ TEST_PROP: value });
+
+            expect(env.boolean("TEST_PROP")).toBeUndefined();
+            expect(env.validationErrors).toEqual([{ key: "TEST_PROP", message: `Value '${value}' is not a boolean` }]);
+        });
+
+        it("N-02 does not list invalid value as required", () => {
+            const env = getEnvironmentVariables({ TEST_PROP: "yes" });
+            env.boolean("TEST_PROP");
+
+            expect(env.getErrors().required).toEqual([]);
+        });
+
+        it("N-02 reports an invalid value once", () => {
+            const env = getEnvironmentVariables({ TEST_PROP: "yes" });
+            env.boolean("TEST_PROP");
+            env.boolean("TEST_PROP");
+            env.booleanRequired("TEST_PROP");
+
+            expect(env.validationErrors).toEqual([{ key: "TEST_PROP", message: "Value 'yes' is not a boolean" }]);
+        });
     });
 
     describe("required", () => {
@@ -170,6 +207,14 @@ describe("getEnvironmentVariables", () => {
 
             expect(env.booleanRequired("TEST_PROP")).toBeUndefined();
             expect(env.getErrors().required).toEqual(["TEST_PROP"]);
+        });
+
+        it("N-02 reports invalid required boolean", () => {
+            const env = getEnvironmentVariables({ TEST_PROP: "yes" });
+
+            expect(env.booleanRequired("TEST_PROP")).toBeUndefined();
+            expect(env.getErrors().required).toEqual(["TEST_PROP"]);
+            expect(env.validationErrors).toEqual([{ key: "TEST_PROP", message: "Value 'yes' is not a boolean" }]);
         });
 
         it("reports only the missing ones in call order", () => {
@@ -301,18 +346,6 @@ describe("getEnvironmentVariables", () => {
 
     // current behavior, kept until the finding is fixed
     describe("known quirks", () => {
-        it.each(["TRUE", "True", "1", "0", "yes", "no", " true", "true "])(
-            "N-02 boolean returns undefined for \"%s\"",
-            value => expect(getEnvironmentVariables({ TEST_PROP: value }).boolean("TEST_PROP")).toBeUndefined(),
-        );
-
-        it("N-02 booleanRequired does not report unparsable value as missing", () => {
-            const env = getEnvironmentVariables({ TEST_PROP: "yes" });
-
-            expect(env.booleanRequired("TEST_PROP")).toBeUndefined();
-            expect(env.getErrors().required).toEqual([]);
-        });
-
         it("N-03 required keeps duplicates", () => {
             const env = getEnvironmentVariables({});
             env.stringRequired("TEST_PROP");
