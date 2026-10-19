@@ -82,6 +82,9 @@ describe("validation", () => {
             const result = getMissingKeys(source, requiredKeys);
             expect(result.missingKeys).toEqual([]);
         });
+
+        it("N-08 treats key with undefined value as missing", () =>
+            expect(getMissingKeys({ a: undefined, b: null, c: 0 }, ["a", "b", "c"]).missingKeys).toEqual(["a"]));
     });
 
     describe("getMissingKeysForMany", () => {
@@ -293,8 +296,10 @@ describe("validation", () => {
 
         it("ignores extra keys on schema entries", () =>
             expect(getValidationSchemaErrors([{ key: "a", type: "string", value: "x", extra: 1 }], {})).toEqual([]));
-        it("accepts entry whose value key exists with undefined value", () =>
-            expect(getValidationSchemaErrors([{ key: "a", type: "string", value: undefined }], {})).toEqual([]));
+        it("N-08 reports entry with undefined value as missing value key", () =>
+            expect(getValidationSchemaErrors([{ key: "a", type: "string", value: undefined }], {})).toEqual([
+                { key: "typeError", message: `Object '{"key":"a","type":"string"}' is missing keys: ["value"]` },
+            ]));
         it("returns empty array for empty schema", () => expect(getValidationSchemaErrors([], {})).toEqual([]));
 
         it("reports only missing keys when types are invalid too", () => {
@@ -443,6 +448,11 @@ describe("validation", () => {
                     message: "Field: a: Value 'null' of type 'object' is not assignable to type 'string'",
                 }]));
 
+        it("N-08 reports required key with undefined value", () =>
+            expect(validateJsonSemantics({ a: undefined }, { required: ["a"] })).toEqual([
+                { key: "typeError", message: `Object '{}' is missing keys: ["a"]` },
+            ]));
+
         it("N-13 always returns an array", () => {
             expect(Array.isArray(validateJsonSemantics({}, {}))).toEqual(true);
             expect(Array.isArray(validateJsonSemantics({ a: "x" }, { typeValidation: { a: "number" } }))).toEqual(true);
@@ -581,6 +591,14 @@ describe("validation", () => {
                 result: { name: "Ladislav", isStudent: true },
             });
         });
+
+        it("N-08 rejects entry with undefined value", () =>
+            expect(validateKeyValueTypeSchema([{ key: "a", type: "string", value: undefined }], {})).toEqual({
+                errors: [{
+                    key: "typeError",
+                    message: `Object '{"key":"a","type":"string"}' is missing keys: ["value"]`,
+                }],
+            }));
     });
 
     // current behavior, kept until the finding is fixed
@@ -590,20 +608,6 @@ describe("validation", () => {
             expect(hasCorrectType({ key: "x", type: "object", value: [] })).toEqual(true);
             expect(hasCorrectType({ key: "x", type: "object", value: new Date() })).toEqual(true);
         });
-
-        it("N-08 getMissingKeys treats key with undefined value as present", () =>
-            expect(getMissingKeys({ a: undefined }, ["a"]).missingKeys).toEqual([]));
-        it("N-08 validateJsonSemantics treats undefined required key as present", () =>
-            expect(validateJsonSemantics({ a: undefined } as unknown as InputObject, { required: ["a"] })).toEqual([]));
-
-        it("N-08 validateKeyValueTypeSchema reports undefined value as type error", () =>
-            expect(validateKeyValueTypeSchema([{ key: "a", type: "string", value: undefined }], {})).toEqual({
-                result: {},
-                errors: [{
-                    key: "a",
-                    message: "Value 'undefined' of type 'undefined' is not assignable to type 'string'",
-                }],
-            }));
 
         it("N-09 getValidatedSchema prints object values as [object Object]", () =>
             expect(getValidatedSchema([{ key: "p", type: "string", value: { x: 1 } }])).toEqual({

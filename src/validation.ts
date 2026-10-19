@@ -35,9 +35,11 @@ export type KyeTypeValueValidationRules = {
 } & ValidationRules;
 
 export function getMissingKeys<T extends object>(source: T, requiredKeys: string[]) {
+    const present = Object.entries(source).filter(([, value]) => value !== undefined).map(([key]) => key);
+
     return {
         source,
-        missingKeys: requiredKeys.filter(requiredKey => !Object.keys(source).includes(requiredKey)),
+        missingKeys: requiredKeys.filter(requiredKey => !present.includes(requiredKey)),
     };
 }
 
