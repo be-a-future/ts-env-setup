@@ -162,34 +162,55 @@ describe("getEnvironmentVariables validation facade", () => {
             expect(env.getErrors().validationErrors).toHaveLength(2);
             expect(env.getErrors().validationErrors).toBe(env.validationErrors);
         });
+
+        it("N-05 applies required to the built object", () => {
+            const env = getEnvironmentVariables({});
+
+            expect(env.keyTypeValueValidation(schema, { required: ["name", "age"] })).toEqual({
+                name: "Ladislav",
+                age: 25,
+                isStudent: true,
+            });
+            expect(env.validationErrors).toEqual([]);
+        });
+
+        it("N-05 reports key missing from the built object", () => {
+            const env = getEnvironmentVariables({});
+
+            expect(env.keyTypeValueValidation(schema, { required: ["email"] })).toBeUndefined();
+            expect(env.validationErrors).toEqual([{
+                key: "typeError",
+                message: `Object '{"name":"Ladislav","age":25,"isStudent":true}' is missing keys: ["email"]`,
+            }]);
+        });
+
+        it("N-05 applies typeValidation to the built object", () => {
+            const env = getEnvironmentVariables({});
+            const single: IValidationSchema[] = [{ key: "name", type: "string", value: "Ladislav" }];
+
+            expect(env.keyTypeValueValidation(single, { typeValidation: { name: "string", value: "number" } }))
+                .toEqual({ name: "Ladislav" });
+            expect(env.keyTypeValueValidation(single, { typeValidation: { name: "number" } })).toBeUndefined();
+            expect(env.validationErrors).toEqual([{
+                key: "jsonSemanticError",
+                message: "Field: name: Value 'Ladislav' of type 'string' is not assignable to type 'number'",
+            }]);
+        });
+
+        it("N-05 reports entry type errors before rule errors", () => {
+            const env = getEnvironmentVariables({});
+            const data: IValidationSchema[] = [{ key: "age", type: "number", value: "25" }];
+
+            expect(env.keyTypeValueValidation(data, { required: ["age"] })).toBeUndefined();
+            expect(env.validationErrors).toEqual([
+                { key: "age", message: "Value '25' of type 'string' is not assignable to type 'number'" },
+                { key: "typeError", message: `Object '{}' is missing keys: ["age"]` },
+            ]);
+        });
     });
 
     // current behavior, kept until the finding is fixed
     describe("known quirks", () => {
-        it("N-05 required in rules is applied to schema entries, not to the result", () => {
-            const env = getEnvironmentVariables({});
-
-            expect(env.keyTypeValueValidation(schema, { required: ["name"] })).toBeUndefined();
-            expect(env.validationErrors).toHaveLength(3);
-            expect(env.validationErrors[0]).toEqual({
-                key: "typeError",
-                message: `Object '{"key":"name","type":"string","value":"Ladislav"}' is missing keys: ["name"]`,
-            });
-        });
-
-        it("N-05 typeValidation in rules is applied to schema entry fields", () => {
-            const env = getEnvironmentVariables({});
-            const single: IValidationSchema[] = [{ key: "name", type: "string", value: "Ladislav" }];
-
-            expect(env.keyTypeValueValidation(single, { typeValidation: { value: "number" } })).toBeUndefined();
-            expect(env.validationErrors).toEqual([
-                {
-                    key: "jsonSemanticError",
-                    message: "Field: value: Value 'Ladislav' of type 'string' is not assignable to type 'number'",
-                },
-            ]);
-        });
-
         it("N-10 returns empty object when every entry fails type check", () => {
             const env = getEnvironmentVariables({});
 

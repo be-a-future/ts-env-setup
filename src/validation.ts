@@ -90,9 +90,12 @@ export function getValidationSchemaErrors(
     return [];
 }
 
-export function getValidatedSchema(schema: IValidationSchema[], customTypesMapping?: Record<string, string>): IResult {
+export function getValidatedSchema(
+    schema: IValidationSchema[],
+    customTypesMapping?: Record<string, string>,
+): { result: IResValue; errors?: IErrorValidation[]; } {
     return schema.reduce(
-        (acc, curr) => {
+        (acc: { result: IResValue; errors?: IErrorValidation[]; }, curr) => {
             if (hasCorrectType(curr, customTypesMapping))
                 return { ...acc, result: { ...acc.result, [curr.key]: curr.value } };
 
@@ -105,11 +108,11 @@ export function getValidatedSchema(schema: IValidationSchema[], customTypesMappi
 
             return { ...acc, errors: errors.filter(is) };
         },
-        { result: {} } as IResult,
+        { result: {} },
     );
 }
 
-export function validateJsonSemantics(input: InputObject, validation: ValidationRules): IErrorValidation[] {
+export function validateJsonSemantics(input: IResValue, validation: ValidationRules): IErrorValidation[] {
     const withMissingKeys = validation.required && getMissingKeys(input, validation.required);
 
     if (withMissingKeys?.missingKeys && withMissingKeys.missingKeys.length > 0) {
@@ -155,7 +158,7 @@ export function validate(input: Input, validation: ValidationRules): IResult {
 }
 
 export function validateKeyValueTypeSchema(input: IValidationSchema[], validation: KyeTypeValueValidationRules) {
-    const validatedSchema = validate(input, validation);
+    const validatedSchema = validate(input, {});
 
     if (validatedSchema.errors?.length)
         return validatedSchema;
@@ -165,5 +168,11 @@ export function validateKeyValueTypeSchema(input: IValidationSchema[], validatio
     if (validationSchemaErrors.length)
         return { errors: validationSchemaErrors };
 
-    return getValidatedSchema(input, validation.customTypeMapping);
+    const built = getValidatedSchema(input, validation.customTypeMapping);
+    const semanticErrors = validateJsonSemantics(built.result, validation);
+
+    if (semanticErrors.length)
+        return { errors: [...built.errors ?? [], ...semanticErrors] };
+
+    return built;
 }
