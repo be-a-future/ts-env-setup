@@ -54,18 +54,35 @@ describe("getEnvironmentVariables", () => {
                 expect(getEnvironmentVariables({ TEST_PROP: value }).number("TEST_PROP")).toEqual(expected),
         );
 
-        it.each(["abc", "12px", "3.9", "Infinity"])("N-01 rejects \"%s\"", value => {
+        it.each([["9007199254740991", Number.MAX_SAFE_INTEGER], ["-9007199254740991", Number.MIN_SAFE_INTEGER]])(
+            "N-01 accepts safe integer limit %s",
+            (value, expected) =>
+                expect(getEnvironmentVariables({ TEST_PROP: value }).number("TEST_PROP")).toEqual(expected),
+        );
+
+        it.each([
+            "abc",
+            "12px",
+            "3.9",
+            "Infinity",
+            "9007199254740992",
+            "-9007199254740992",
+            "1e20",
+        ])("N-01 rejects \"%s\"", value => {
             const env = getEnvironmentVariables({ TEST_PROP: value });
 
             expect(env.number("TEST_PROP")).toBeUndefined();
-            expect(env.validationErrors).toEqual([{ key: "TEST_PROP", message: `Value '${value}' is not an integer` }]);
+            expect(env.validationErrors).toEqual([{
+                key: "TEST_PROP",
+                message: `Value '${value}' is not a safe integer`,
+            }]);
         });
 
         it("N-01 rejects whitespace-only value", () => {
             const env = getEnvironmentVariables({ TEST_PROP: "  " });
 
             expect(env.number("TEST_PROP")).toBeUndefined();
-            expect(env.validationErrors).toEqual([{ key: "TEST_PROP", message: "Value '  ' is not an integer" }]);
+            expect(env.validationErrors).toEqual([{ key: "TEST_PROP", message: "Value '  ' is not a safe integer" }]);
         });
 
         it("N-01 does not list invalid value as required", () => {
@@ -81,7 +98,7 @@ describe("getEnvironmentVariables", () => {
             env.number("TEST_PROP");
             env.numberRequired("TEST_PROP");
 
-            expect(env.validationErrors).toEqual([{ key: "TEST_PROP", message: "Value 'abc' is not an integer" }]);
+            expect(env.validationErrors).toEqual([{ key: "TEST_PROP", message: "Value 'abc' is not a safe integer" }]);
         });
 
         it("N-01 reports every invalid variable", () => {
@@ -90,8 +107,8 @@ describe("getEnvironmentVariables", () => {
             env.number("B");
 
             expect(env.validationErrors).toEqual([
-                { key: "A", message: "Value 'abc' is not an integer" },
-                { key: "B", message: "Value 'abc' is not an integer" },
+                { key: "A", message: "Value 'abc' is not a safe integer" },
+                { key: "B", message: "Value 'abc' is not a safe integer" },
             ]);
         });
     });
@@ -199,7 +216,7 @@ describe("getEnvironmentVariables", () => {
 
             expect(env.numberRequired("TEST_PROP")).toBeUndefined();
             expect(env.getErrors().required).toEqual(["TEST_PROP"]);
-            expect(env.validationErrors).toEqual([{ key: "TEST_PROP", message: "Value 'abc' is not an integer" }]);
+            expect(env.validationErrors).toEqual([{ key: "TEST_PROP", message: "Value 'abc' is not a safe integer" }]);
         });
 
         it("reports missing required boolean", () => {

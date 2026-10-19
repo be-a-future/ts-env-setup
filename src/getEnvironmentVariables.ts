@@ -36,8 +36,8 @@ export function getEnvironmentVariables(environmentData = process.env) {
             const n = Number(value);
 
             // Number("") is 0
-            return value !== "" && Number.isInteger(n) ? n : undefined;
-        }, "an integer");
+            return value !== "" && Number.isSafeInteger(n) ? n : undefined;
+        }, "a safe integer");
 
     const boolean = (property: string): Optional<boolean> =>
         parse(property, value => {
