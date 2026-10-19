@@ -1,9 +1,5 @@
 export type Optional<T> = T | undefined;
 
-export function pipe<T, A>(source: T, fn: (value: T) => A): A {
-    return fn(source);
-}
-
 export function is<T>(value: T | null | undefined): value is T {
     return value !== undefined && value !== null;
 }

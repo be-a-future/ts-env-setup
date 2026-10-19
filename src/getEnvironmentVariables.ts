@@ -1,4 +1,4 @@
-import { Optional, pipe } from "./utils";
+import { Optional } from "./utils";
 import {
     Input,
     IValidationSchema,
@@ -10,12 +10,34 @@ import {
 
 export function getEnvironmentVariables(environmentData = process.env) {
     const required: string[] = [];
+    const invalid = new Set<string>();
     const validationErrors: { key: string; message: string; }[] = [];
 
     const string = (property: string): Optional<string> => environmentData[property] as string;
 
+    const parse = <T>(property: string, fn: (value: string) => Optional<T>, expected: string): Optional<T> => {
+        const value = string(property);
+        if (!value)
+            return;
+
+        const result = fn(value.trim());
+        const message = `Value '${value}' is not ${expected}`;
+
+        if (result === undefined && !validationErrors.some(e => e.key === property && e.message === message)) {
+            invalid.add(property);
+            validationErrors.push({ key: property, message });
+        }
+
+        return result;
+    };
+
     const number = (property: string): Optional<number> =>
-        pipe(string(property), value => (value ? parseInt(value, 10) : undefined));
+        parse(property, value => {
+            const n = Number(value);
+
+            // Number("") is 0
+            return value !== "" && Number.isInteger(n) ? n : undefined;
+        }, "an integer");
 
     const boolean = (property: string): Optional<boolean> => {
         if (string(property) === "true")
@@ -43,7 +65,7 @@ export function getEnvironmentVariables(environmentData = process.env) {
         return result;
     };
 
-    const getErrors = () => ({ required: required.filter(v => !string(v)), validationErrors });
+    const getErrors = () => ({ required: required.filter(v => !string(v) || invalid.has(v)), validationErrors });
 
     const collectRequired = <T>(fn: (property: string) => Optional<T>) => (name: string): T => {
         required.push(name);

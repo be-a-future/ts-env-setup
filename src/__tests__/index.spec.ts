@@ -29,18 +29,71 @@ describe("getEnvironmentVariables", () => {
 
             expect(env.number("TEST_PROP")).toBeUndefined();
             expect(env.getErrors().required).toEqual([]);
+            expect(env.validationErrors).toEqual([]);
+        });
+
+        it("returns undefined for empty string", () => {
+            const env = getEnvironmentVariables({ TEST_PROP: "" });
+
+            expect(env.number("TEST_PROP")).toBeUndefined();
+            expect(env.validationErrors).toEqual([]);
         });
 
         it("parses \"0\" to 0", () =>
             expect(getEnvironmentVariables({ TEST_PROP: "0" }).number("TEST_PROP")).toEqual(0));
-        it("returns undefined for empty string", () =>
-            expect(getEnvironmentVariables({ TEST_PROP: "" }).number("TEST_PROP")).toBeUndefined());
-        it("truncates decimals", () =>
-            expect(getEnvironmentVariables({ TEST_PROP: "3.9" }).number("TEST_PROP")).toEqual(3));
         it("parses negative numbers", () =>
             expect(getEnvironmentVariables({ TEST_PROP: "-5" }).number("TEST_PROP")).toEqual(-5));
         it("ignores surrounding whitespace", () =>
-            expect(getEnvironmentVariables({ TEST_PROP: " 7 " }).number("TEST_PROP")).toEqual(7));
+            expect(getEnvironmentVariables({ TEST_PROP: " 8080 " }).number("TEST_PROP")).toEqual(8080));
+        it("N-01 drops leading zeros", () =>
+            expect(getEnvironmentVariables({ TEST_PROP: "007" }).number("TEST_PROP")).toEqual(7));
+
+        it.each([["0x1A", 26], ["1e3", 1000], ["+5", 5], ["1.0", 1]])(
+            "N-01 parses \"%s\" with Number() to %d",
+            (value, expected) =>
+                expect(getEnvironmentVariables({ TEST_PROP: value }).number("TEST_PROP")).toEqual(expected),
+        );
+
+        it.each(["abc", "12px", "3.9", "Infinity"])("N-01 rejects \"%s\"", value => {
+            const env = getEnvironmentVariables({ TEST_PROP: value });
+
+            expect(env.number("TEST_PROP")).toBeUndefined();
+            expect(env.validationErrors).toEqual([{ key: "TEST_PROP", message: `Value '${value}' is not an integer` }]);
+        });
+
+        it("N-01 rejects whitespace-only value", () => {
+            const env = getEnvironmentVariables({ TEST_PROP: "  " });
+
+            expect(env.number("TEST_PROP")).toBeUndefined();
+            expect(env.validationErrors).toEqual([{ key: "TEST_PROP", message: "Value '  ' is not an integer" }]);
+        });
+
+        it("N-01 does not list invalid value as required", () => {
+            const env = getEnvironmentVariables({ TEST_PROP: "abc" });
+            env.number("TEST_PROP");
+
+            expect(env.getErrors().required).toEqual([]);
+        });
+
+        it("N-01 reports an invalid value once", () => {
+            const env = getEnvironmentVariables({ TEST_PROP: "abc" });
+            env.number("TEST_PROP");
+            env.number("TEST_PROP");
+            env.numberRequired("TEST_PROP");
+
+            expect(env.validationErrors).toEqual([{ key: "TEST_PROP", message: "Value 'abc' is not an integer" }]);
+        });
+
+        it("N-01 reports every invalid variable", () => {
+            const env = getEnvironmentVariables({ A: "abc", B: "abc" });
+            env.number("A");
+            env.number("B");
+
+            expect(env.validationErrors).toEqual([
+                { key: "A", message: "Value 'abc' is not an integer" },
+                { key: "B", message: "Value 'abc' is not an integer" },
+            ]);
+        });
     });
 
     describe("boolean", () => {
@@ -73,6 +126,7 @@ describe("getEnvironmentVariables", () => {
 
             expect(env.numberRequired("PORT")).toEqual(8080);
             expect(env.getErrors().required).toEqual([]);
+            expect(env.validationErrors).toEqual([]);
         });
 
         it("returns required boolean \"true\" and reports nothing", () => {
@@ -101,6 +155,14 @@ describe("getEnvironmentVariables", () => {
 
             expect(env.numberRequired("TEST_PROP")).toBeUndefined();
             expect(env.getErrors().required).toEqual(["TEST_PROP"]);
+        });
+
+        it("N-01 reports invalid required number", () => {
+            const env = getEnvironmentVariables({ TEST_PROP: "abc" });
+
+            expect(env.numberRequired("TEST_PROP")).toBeUndefined();
+            expect(env.getErrors().required).toEqual(["TEST_PROP"]);
+            expect(env.validationErrors).toEqual([{ key: "TEST_PROP", message: "Value 'abc' is not an integer" }]);
         });
 
         it("reports missing required boolean", () => {
@@ -239,20 +301,6 @@ describe("getEnvironmentVariables", () => {
 
     // current behavior, kept until the finding is fixed
     describe("known quirks", () => {
-        it("N-01 number parses \"12px\" to 12", () =>
-            expect(getEnvironmentVariables({ TEST_PROP: "12px" }).number("TEST_PROP")).toEqual(12));
-        it("N-01 number parses \"0x1A\" to 0", () =>
-            expect(getEnvironmentVariables({ TEST_PROP: "0x1A" }).number("TEST_PROP")).toEqual(0));
-        it("N-01 number returns NaN for \"abc\"", () =>
-            expect(getEnvironmentVariables({ TEST_PROP: "abc" }).number("TEST_PROP")).toBeNaN());
-
-        it("N-01 numberRequired does not report NaN as missing", () => {
-            const env = getEnvironmentVariables({ TEST_PROP: "abc" });
-
-            expect(env.numberRequired("TEST_PROP")).toBeNaN();
-            expect(env.getErrors().required).toEqual([]);
-        });
-
         it.each(["TRUE", "True", "1", "0", "yes", "no", " true", "true "])(
             "N-02 boolean returns undefined for \"%s\"",
             value => expect(getEnvironmentVariables({ TEST_PROP: value }).boolean("TEST_PROP")).toBeUndefined(),
