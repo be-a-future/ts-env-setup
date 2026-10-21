@@ -31,13 +31,21 @@ export function getEnvironmentVariables(environmentData = process.env) {
         return result;
     };
 
-    const number = (property: string): Optional<number> =>
+    const integer = (property: string): Optional<number> =>
         parse(property, value => {
             const n = Number(value);
 
             // Number("") is 0
             return value !== "" && Number.isSafeInteger(n) ? n : undefined;
         }, "a safe integer");
+
+    const float = (property: string): Optional<number> =>
+        parse(property, value => {
+            const n = Number(value);
+            const unsafe = Number.isInteger(n) && !Number.isSafeInteger(n);
+
+            return value !== "" && Number.isFinite(n) && !unsafe ? n : undefined;
+        }, "a number");
 
     const boolean = (property: string): Optional<boolean> =>
         parse(property, value => {
@@ -97,16 +105,24 @@ export function getEnvironmentVariables(environmentData = process.env) {
         return result.result;
     };
 
+    const integerRequired = collectRequired(integer);
+
     return {
         string,
         boolean,
-        number,
+        integer,
+        float,
+        /** @deprecated Use `integer`. */
+        number: integer,
         jsonValidation,
         keyTypeValueValidation,
         array,
         stringRequired: collectRequired(string),
         booleanRequired: collectRequired(boolean),
-        numberRequired: collectRequired(number),
+        integerRequired,
+        floatRequired: collectRequired(float),
+        /** @deprecated Use `integerRequired`. */
+        numberRequired: integerRequired,
         getErrors,
         validationErrors,
     };

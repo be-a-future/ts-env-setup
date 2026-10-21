@@ -20,14 +20,14 @@ describe("getEnvironmentVariables", () => {
             expect(getEnvironmentVariables({ TEST_PROP: "" }).string("TEST_PROP")).toEqual(""));
     });
 
-    describe("number", () => {
+    describe("integer", () => {
         it("parses an integer", () =>
-            expect(getEnvironmentVariables({ TEST_PROP: "42" }).number("TEST_PROP")).toEqual(42));
+            expect(getEnvironmentVariables({ TEST_PROP: "42" }).integer("TEST_PROP")).toEqual(42));
 
         it("returns undefined when the variable is missing", () => {
             const env = getEnvironmentVariables({});
 
-            expect(env.number("TEST_PROP")).toBeUndefined();
+            expect(env.integer("TEST_PROP")).toBeUndefined();
             expect(env.getErrors().required).toEqual([]);
             expect(env.validationErrors).toEqual([]);
         });
@@ -35,29 +35,29 @@ describe("getEnvironmentVariables", () => {
         it("returns undefined for empty string", () => {
             const env = getEnvironmentVariables({ TEST_PROP: "" });
 
-            expect(env.number("TEST_PROP")).toBeUndefined();
+            expect(env.integer("TEST_PROP")).toBeUndefined();
             expect(env.validationErrors).toEqual([]);
         });
 
         it("parses \"0\" to 0", () =>
-            expect(getEnvironmentVariables({ TEST_PROP: "0" }).number("TEST_PROP")).toEqual(0));
+            expect(getEnvironmentVariables({ TEST_PROP: "0" }).integer("TEST_PROP")).toEqual(0));
         it("parses negative numbers", () =>
-            expect(getEnvironmentVariables({ TEST_PROP: "-5" }).number("TEST_PROP")).toEqual(-5));
+            expect(getEnvironmentVariables({ TEST_PROP: "-5" }).integer("TEST_PROP")).toEqual(-5));
         it("ignores surrounding whitespace", () =>
-            expect(getEnvironmentVariables({ TEST_PROP: " 8080 " }).number("TEST_PROP")).toEqual(8080));
+            expect(getEnvironmentVariables({ TEST_PROP: " 8080 " }).integer("TEST_PROP")).toEqual(8080));
         it("N-01 drops leading zeros", () =>
-            expect(getEnvironmentVariables({ TEST_PROP: "007" }).number("TEST_PROP")).toEqual(7));
+            expect(getEnvironmentVariables({ TEST_PROP: "007" }).integer("TEST_PROP")).toEqual(7));
 
         it.each([["0x1A", 26], ["1e3", 1000], ["+5", 5], ["1.0", 1]])(
             "N-01 parses \"%s\" with Number() to %d",
             (value, expected) =>
-                expect(getEnvironmentVariables({ TEST_PROP: value }).number("TEST_PROP")).toEqual(expected),
+                expect(getEnvironmentVariables({ TEST_PROP: value }).integer("TEST_PROP")).toEqual(expected),
         );
 
         it.each([["9007199254740991", Number.MAX_SAFE_INTEGER], ["-9007199254740991", Number.MIN_SAFE_INTEGER]])(
             "N-01 accepts safe integer limit %s",
             (value, expected) =>
-                expect(getEnvironmentVariables({ TEST_PROP: value }).number("TEST_PROP")).toEqual(expected),
+                expect(getEnvironmentVariables({ TEST_PROP: value }).integer("TEST_PROP")).toEqual(expected),
         );
 
         it.each([
@@ -71,7 +71,7 @@ describe("getEnvironmentVariables", () => {
         ])("N-01 rejects \"%s\"", value => {
             const env = getEnvironmentVariables({ TEST_PROP: value });
 
-            expect(env.number("TEST_PROP")).toBeUndefined();
+            expect(env.integer("TEST_PROP")).toBeUndefined();
             expect(env.validationErrors).toEqual([{
                 key: "TEST_PROP",
                 message: `Value '${value}' is not a safe integer`,
@@ -81,35 +81,119 @@ describe("getEnvironmentVariables", () => {
         it("N-01 rejects whitespace-only value", () => {
             const env = getEnvironmentVariables({ TEST_PROP: "  " });
 
-            expect(env.number("TEST_PROP")).toBeUndefined();
+            expect(env.integer("TEST_PROP")).toBeUndefined();
             expect(env.validationErrors).toEqual([{ key: "TEST_PROP", message: "Value '  ' is not a safe integer" }]);
         });
 
         it("N-01 does not list invalid value as required", () => {
             const env = getEnvironmentVariables({ TEST_PROP: "abc" });
-            env.number("TEST_PROP");
+            env.integer("TEST_PROP");
 
             expect(env.getErrors().required).toEqual([]);
         });
 
         it("N-01 reports an invalid value once", () => {
             const env = getEnvironmentVariables({ TEST_PROP: "abc" });
-            env.number("TEST_PROP");
-            env.number("TEST_PROP");
-            env.numberRequired("TEST_PROP");
+            env.integer("TEST_PROP");
+            env.integer("TEST_PROP");
+            env.integerRequired("TEST_PROP");
 
             expect(env.validationErrors).toEqual([{ key: "TEST_PROP", message: "Value 'abc' is not a safe integer" }]);
         });
 
         it("N-01 reports every invalid variable", () => {
             const env = getEnvironmentVariables({ A: "abc", B: "abc" });
-            env.number("A");
-            env.number("B");
+            env.integer("A");
+            env.integer("B");
 
             expect(env.validationErrors).toEqual([
                 { key: "A", message: "Value 'abc' is not a safe integer" },
                 { key: "B", message: "Value 'abc' is not a safe integer" },
             ]);
+        });
+    });
+
+    describe("float", () => {
+        it.each([
+            ["3.14", 3.14],
+            ["-0.5", -0.5],
+            [" 2.5 ", 2.5],
+            ["42", 42],
+            ["1e3", 1000],
+            ["1e-3", 0.001],
+            ["0x1A", 26],
+            ["9007199254740991", Number.MAX_SAFE_INTEGER],
+        ])("parses \"%s\" to %p", (value, expected) => {
+            const env = getEnvironmentVariables({ TEST_PROP: value });
+
+            expect(env.float("TEST_PROP")).toEqual(expected);
+            expect(env.validationErrors).toEqual([]);
+        });
+
+        it("returns undefined when the variable is missing", () => {
+            const env = getEnvironmentVariables({});
+
+            expect(env.float("TEST_PROP")).toBeUndefined();
+            expect(env.getErrors().required).toEqual([]);
+            expect(env.validationErrors).toEqual([]);
+        });
+
+        it("returns undefined for empty string", () => {
+            const env = getEnvironmentVariables({ TEST_PROP: "" });
+
+            expect(env.float("TEST_PROP")).toBeUndefined();
+            expect(env.validationErrors).toEqual([]);
+        });
+
+        it.each(["abc", "12px", "Infinity", "-Infinity", "NaN", "  ", "9007199254740993", "1e20"])(
+            "rejects \"%s\"",
+            value => {
+                const env = getEnvironmentVariables({ TEST_PROP: value });
+
+                expect(env.float("TEST_PROP")).toBeUndefined();
+                expect(env.validationErrors).toEqual([{
+                    key: "TEST_PROP",
+                    message: `Value '${value}' is not a number`,
+                }]);
+            },
+        );
+
+        it("reports an invalid value once", () => {
+            const env = getEnvironmentVariables({ TEST_PROP: "abc" });
+            env.float("TEST_PROP");
+            env.float("TEST_PROP");
+            env.floatRequired("TEST_PROP");
+
+            expect(env.validationErrors).toEqual([{ key: "TEST_PROP", message: "Value 'abc' is not a number" }]);
+        });
+    });
+
+    describe("number", () => {
+        it("is the integer getter", () => {
+            const env = getEnvironmentVariables({});
+
+            expect(env.number).toBe(env.integer);
+            expect(env.numberRequired).toBe(env.integerRequired);
+        });
+
+        it("parses like integer", () =>
+            expect(getEnvironmentVariables({ TEST_PROP: "42" }).number("TEST_PROP")).toEqual(42));
+
+        it("reports the same error as integer", () => {
+            const env = getEnvironmentVariables({ TEST_PROP: "3.9" });
+
+            expect(env.number("TEST_PROP")).toBeUndefined();
+            expect(env.integer("TEST_PROP")).toBeUndefined();
+            expect(env.validationErrors).toEqual([{ key: "TEST_PROP", message: "Value '3.9' is not a safe integer" }]);
+        });
+
+        it("numberRequired lists invalid and missing variables as required", () => {
+            const env = getEnvironmentVariables({ PORT: "8080", BAD: "abc" });
+
+            expect(env.numberRequired("PORT")).toEqual(8080);
+            expect(env.numberRequired("BAD")).toBeUndefined();
+            expect(env.numberRequired("MISSING")).toBeUndefined();
+            expect(env.getErrors().required).toEqual(["BAD", "MISSING"]);
         });
     });
 
@@ -175,10 +259,18 @@ describe("getEnvironmentVariables", () => {
             expect(env.getErrors().required).toEqual([]);
         });
 
-        it("returns required number and reports nothing", () => {
+        it("returns required integer and reports nothing", () => {
             const env = getEnvironmentVariables({ PORT: "8080" });
 
-            expect(env.numberRequired("PORT")).toEqual(8080);
+            expect(env.integerRequired("PORT")).toEqual(8080);
+            expect(env.getErrors().required).toEqual([]);
+            expect(env.validationErrors).toEqual([]);
+        });
+
+        it("returns required float and reports nothing", () => {
+            const env = getEnvironmentVariables({ RATIO: "0.75" });
+
+            expect(env.floatRequired("RATIO")).toEqual(0.75);
             expect(env.getErrors().required).toEqual([]);
             expect(env.validationErrors).toEqual([]);
         });
@@ -204,19 +296,27 @@ describe("getEnvironmentVariables", () => {
             expect(env.getErrors().required).toEqual(["TEST_PROP"]);
         });
 
-        it("reports missing required number", () => {
+        it("reports missing required integer", () => {
             const env = getEnvironmentVariables({});
 
-            expect(env.numberRequired("TEST_PROP")).toBeUndefined();
+            expect(env.integerRequired("TEST_PROP")).toBeUndefined();
             expect(env.getErrors().required).toEqual(["TEST_PROP"]);
         });
 
-        it("N-01 reports invalid required number", () => {
+        it("N-01 reports invalid required integer", () => {
             const env = getEnvironmentVariables({ TEST_PROP: "abc" });
 
-            expect(env.numberRequired("TEST_PROP")).toBeUndefined();
+            expect(env.integerRequired("TEST_PROP")).toBeUndefined();
             expect(env.getErrors().required).toEqual(["TEST_PROP"]);
             expect(env.validationErrors).toEqual([{ key: "TEST_PROP", message: "Value 'abc' is not a safe integer" }]);
+        });
+
+        it("reports invalid required float", () => {
+            const env = getEnvironmentVariables({ TEST_PROP: "abc" });
+
+            expect(env.floatRequired("TEST_PROP")).toBeUndefined();
+            expect(env.getErrors().required).toEqual(["TEST_PROP"]);
+            expect(env.validationErrors).toEqual([{ key: "TEST_PROP", message: "Value 'abc' is not a number" }]);
         });
 
         it("reports missing required boolean", () => {
@@ -238,7 +338,7 @@ describe("getEnvironmentVariables", () => {
             const env = getEnvironmentVariables({ A: "1" });
             env.stringRequired("A");
             env.stringRequired("B");
-            env.numberRequired("C");
+            env.integerRequired("C");
 
             expect(env.getErrors().required).toEqual(["B", "C"]);
         });
@@ -253,7 +353,7 @@ describe("getEnvironmentVariables", () => {
         it("does not register optional getters", () => {
             const env = getEnvironmentVariables({});
             env.string("A");
-            env.number("B");
+            env.integer("B");
             env.boolean("C");
 
             expect(env.getErrors().required).toEqual([]);
@@ -262,10 +362,10 @@ describe("getEnvironmentVariables", () => {
         it("N-03 lists each required name once in first call order", () => {
             const env = getEnvironmentVariables({ C: "abc" });
             env.stringRequired("A");
-            env.numberRequired("B");
+            env.integerRequired("B");
             env.booleanRequired("A");
-            env.numberRequired("C");
-            env.numberRequired("C");
+            env.integerRequired("C");
+            env.integerRequired("C");
             env.stringRequired("B");
 
             expect(env.getErrors().required).toEqual(["A", "B", "C"]);
