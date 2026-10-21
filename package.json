@@ -1,7 +1,30 @@
 {
   "name": "@bafx/env-setup",
   "version": "1.55.0",
+  "description": "Typed access to process.env with required-variable tracking and JSON validation helpers",
+  "keywords": [
+    "env",
+    "environment-variables",
+    "process.env",
+    "config",
+    "validation",
+    "typescript"
+  ],
+  "homepage": "https://github.com/be-a-future/ts-env-setup#readme",
+  "bugs": {
+    "url": "https://github.com/be-a-future/ts-env-setup/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/be-a-future/ts-env-setup.git"
+  },
   "main": "build/index.js",
+  "types": "build/index.d.ts",
+  "files": [
+    "build",
+    "src",
+    "!src/__tests__"
+  ],
   "scripts": {
     "build": "rm -rf build && tsc",
     "test": "jest",
@@ -9,7 +32,8 @@
     "test:ci": "jest --ci --coverage",
     "fmt": "dprint fmt",
     "fmt:check": "dprint check",
-    "prepare": "husky"
+    "prepare": "husky",
+    "prepack": "npm run build"
   },
   "devDependencies": {
     "@commitlint/cli": "^21.2.4",
@@ -24,5 +48,8 @@
   },
   "engines": {
     "node": ">=22"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }
