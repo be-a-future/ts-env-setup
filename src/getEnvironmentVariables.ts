@@ -1,4 +1,3 @@
-import { Optional } from "./utils";
 import {
     Input,
     IValidationSchema,
@@ -7,6 +6,8 @@ import {
     validateKeyValueTypeSchema,
     ValidationRules,
 } from "./validation";
+
+type Optional<T> = T | undefined;
 
 export function getEnvironmentVariables(environmentData = process.env) {
     const required: string[] = [];

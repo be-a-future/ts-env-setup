@@ -1,5 +1,3 @@
-import { is, isArray, isEmpty } from "./utils";
-
 export interface IValidationSchema {
     [key: string]: any;
     type: "string" | "number" | "boolean" | "object";
@@ -108,7 +106,7 @@ export function getValidatedSchema(
             };
             const errors = acc.errors ? [...acc.errors, error] : [error];
 
-            return { ...acc, errors: errors.filter(is) };
+            return { ...acc, errors };
         },
         { result: {} },
     );
@@ -145,15 +143,15 @@ export function validateJsonSemantics(input: IResValue, validation: ValidationRu
 }
 
 export function validate(input: Input, validation: ValidationRules): IResult {
-    const arrayOfObjects = isArray(input) && validateArrayOfObjects(input);
-    if (arrayOfObjects && !isEmpty(arrayOfObjects))
+    const arrayOfObjects = Array.isArray(input) && validateArrayOfObjects(input);
+    if (arrayOfObjects && arrayOfObjects.length > 0)
         return { errors: arrayOfObjects };
 
-    const semanticErrors = (isArray(input) ? input : [input]).map(inputObject =>
+    const semanticErrors = (Array.isArray(input) ? input : [input]).map(inputObject =>
         validateJsonSemantics(inputObject, validation)
     ).flat();
 
-    if (!isEmpty(semanticErrors))
+    if (semanticErrors.length > 0)
         return { errors: semanticErrors };
 
     return { errors: [], result: input };
