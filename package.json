@@ -8,12 +8,16 @@
     "test:coverage": "jest --coverage",
     "test:ci": "jest --ci --coverage",
     "fmt": "dprint fmt",
-    "fmt:check": "dprint check"
+    "fmt:check": "dprint check",
+    "prepare": "husky"
   },
   "devDependencies": {
+    "@commitlint/cli": "^21.2.4",
+    "@commitlint/config-conventional": "^21.2.4",
     "@types/jest": "^30.0.0",
     "@types/node": "^22.20.5",
     "dprint": "0.64.0",
+    "husky": "^9.1.7",
     "jest": "^30.5.2",
     "ts-jest": "^29.4.14",
     "typescript": "6.0.3"
