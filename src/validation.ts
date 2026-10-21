@@ -1,5 +1,6 @@
 export interface IValidationSchema {
     [key: string]: any;
+    key: string;
     type: "string" | "number" | "boolean" | "object";
     value?: string | number | boolean | object;
 }
