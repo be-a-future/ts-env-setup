@@ -28,9 +28,12 @@ export type ValidationRules = {
     typeValidation?: Record<string, ValueTypeString>;
 };
 
-export type KyeTypeValueValidationRules = {
+export type KeyTypeValueValidationRules = {
     customTypeMapping?: Record<string, ValueTypeString>;
 } & ValidationRules;
+
+/** @deprecated Use `KeyTypeValueValidationRules`. */
+export type KyeTypeValueValidationRules = KeyTypeValueValidationRules;
 
 export function getMissingKeys<T extends object>(source: T, requiredKeys: string[]) {
     const present = Object.entries(source).filter(([, value]) => value !== undefined).map(([key]) => key);
@@ -69,7 +72,7 @@ export function validateArrayOfObjects(array: Input): IErrorValidation[] {
 
 export function getValidationSchemaErrors(
     schema: IValidationSchema[],
-    { customTypeMapping }: KyeTypeValueValidationRules,
+    { customTypeMapping }: KeyTypeValueValidationRules,
 ): IErrorValidation[] {
     const keys: string[] = ["key", "type", "value"];
     const withMissingKeys = getMissingKeysForMany(schema, keys).filter(obj => obj.missingKeys.length > 0);
@@ -157,7 +160,7 @@ export function validate(input: Input, validation: ValidationRules): IResult {
     return { errors: [], result: input };
 }
 
-export function validateKeyValueTypeSchema(input: IValidationSchema[], validation: KyeTypeValueValidationRules) {
+export function validateKeyValueTypeSchema(input: IValidationSchema[], validation: KeyTypeValueValidationRules) {
     const validatedSchema = validate(input, {});
 
     if (validatedSchema.errors?.length)

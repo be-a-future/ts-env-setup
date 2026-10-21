@@ -1,7 +1,7 @@
 import {
     Input,
     IValidationSchema,
-    KyeTypeValueValidationRules,
+    KeyTypeValueValidationRules,
     validate,
     validateKeyValueTypeSchema,
     ValidationRules,
@@ -97,7 +97,7 @@ export function getEnvironmentVariables(environmentData = process.env) {
         return result.result;
     };
 
-    const keyTypeValueValidation = (data: IValidationSchema[], validation: KyeTypeValueValidationRules) => {
+    const keyTypeValueValidation = (data: IValidationSchema[], validation: KeyTypeValueValidationRules) => {
         const result = validateKeyValueTypeSchema(data, validation);
 
         if (result.errors && result.errors?.length > 0)
