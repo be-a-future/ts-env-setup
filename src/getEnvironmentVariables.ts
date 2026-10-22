@@ -10,8 +10,8 @@ import {
 type Optional<T> = T | undefined;
 
 export function getEnvironmentVariables(environmentData = process.env) {
-    const required: string[] = [];
-    const invalid = new Set<string>();
+    // name in first request order, readers of the required getters it was requested with
+    const required = new Map<string, ((value: string) => unknown)[]>();
     const validationErrors: { key: string; message: string; }[] = [];
 
     const string = (property: string): Optional<string> => environmentData[property] as string;
@@ -24,43 +24,42 @@ export function getEnvironmentVariables(environmentData = process.env) {
         const result = fn(value.trim());
         const message = `Value '${value}' is not ${expected}`;
 
-        if (result === undefined && !validationErrors.some(e => e.key === property && e.message === message)) {
-            invalid.add(property);
+        if (result === undefined && !validationErrors.some(e => e.key === property && e.message === message))
             validationErrors.push({ key: property, message });
-        }
 
         return result;
     };
 
-    const integer = (property: string): Optional<number> =>
-        parse(property, value => {
-            const n = Number(value);
+    const readInteger = (value: string) => {
+        const n = Number(value);
 
-            // Number("") is 0
-            return value !== "" && Number.isSafeInteger(n) ? n : undefined;
-        }, "a safe integer");
+        // Number("") is 0
+        return value !== "" && Number.isSafeInteger(n) ? n : undefined;
+    };
 
-    const float = (property: string): Optional<number> =>
-        parse(property, value => {
-            const n = Number(value);
-            const unsafe = Number.isInteger(n) && !Number.isSafeInteger(n);
+    const readFloat = (value: string) => {
+        const n = Number(value);
+        const unsafe = Number.isInteger(n) && !Number.isSafeInteger(n);
 
-            return value !== "" && Number.isFinite(n) && !unsafe ? n : undefined;
-        }, "a number");
+        return value !== "" && Number.isFinite(n) && !unsafe ? n : undefined;
+    };
 
-    const boolean = (property: string): Optional<boolean> =>
-        parse(property, value => {
-            switch (value.toLowerCase()) {
-                case "true":
-                case "1":
-                    return true;
-                case "false":
-                case "0":
-                    return false;
-            }
+    const readBoolean = (value: string) => {
+        switch (value.toLowerCase()) {
+            case "true":
+            case "1":
+                return true;
+            case "false":
+            case "0":
+                return false;
+        }
 
-            return;
-        }, "a boolean");
+        return;
+    };
+
+    const integer = (property: string): Optional<number> => parse(property, readInteger, "a safe integer");
+    const float = (property: string): Optional<number> => parse(property, readFloat, "a number");
+    const boolean = (property: string): Optional<boolean> => parse(property, readBoolean, "a boolean");
 
     const array = <T>(property: string, mapFunction: (bits: string[]) => T) => getArray(property).map(mapFunction);
 
@@ -79,14 +78,28 @@ export function getEnvironmentVariables(environmentData = process.env) {
         return result;
     };
 
-    const getErrors = () => ({ required: required.filter(v => !string(v) || invalid.has(v)), validationErrors });
+    // reads the current values without reporting, validationErrors only come from getters
+    const getErrors = () => ({
+        required: [...required]
+            .filter(([name, reads]) => {
+                const value = string(name);
 
-    const collectRequired = <T>(fn: (property: string) => Optional<T>) => (name: string): T => {
-        if (!required.includes(name))
-            required.push(name);
+                return !value || reads.some(read => read(value.trim()) === undefined);
+            })
+            .map(([name]) => name),
+        validationErrors,
+    });
 
-        return fn(name) as T;
-    };
+    const collectRequired =
+        <T>(fn: (property: string) => Optional<T>, read?: (value: string) => Optional<T>) => (name: string): T => {
+            const reads = required.get(name) ?? [];
+            if (read && !reads.includes(read))
+                reads.push(read);
+
+            required.set(name, reads);
+
+            return fn(name) as T;
+        };
 
     const jsonValidation = (data: Input, validation: ValidationRules) => {
         const result = validate(data, validation);
@@ -106,7 +119,7 @@ export function getEnvironmentVariables(environmentData = process.env) {
         return result.result;
     };
 
-    const integerRequired = collectRequired(integer);
+    const integerRequired = collectRequired(integer, readInteger);
 
     return {
         string,
@@ -119,9 +132,9 @@ export function getEnvironmentVariables(environmentData = process.env) {
         keyTypeValueValidation,
         array,
         stringRequired: collectRequired(string),
-        booleanRequired: collectRequired(boolean),
+        booleanRequired: collectRequired(boolean, readBoolean),
         integerRequired,
-        floatRequired: collectRequired(float),
+        floatRequired: collectRequired(float, readFloat),
         /** @deprecated Use `integerRequired`. */
         numberRequired: integerRequired,
         getErrors,

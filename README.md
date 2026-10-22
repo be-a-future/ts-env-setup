@@ -124,7 +124,7 @@ The declared return types are non-optional for convenience, but at runtime the v
 getErrors(): { required: string[]; validationErrors: { key: string; message: string; }[] }
 ```
 
-- `required` lists the recorded names whose value is missing, an empty string, or was found invalid by a getter. Each name appears once. It is computed when you call `getErrors()`, so call it after all getters.
+- `required` lists the recorded names whose value is missing, an empty string, or cannot be read by one of the required getters the name was requested with. Each name appears once, in the order of the first request. Every call checks the current values, so call it after all getters.
 - `validationErrors` is the same array instance as `env.validationErrors`.
 
 ### `validationErrors: { key: string; message: string; }[]`
@@ -214,13 +214,13 @@ Every error is `{ key: string; message: string; }`:
 ## Behaviour notes
 
 - **Required means present and valid.** An empty string counts as missing. `stringRequired` accepts any other value, a whitespace-only one too. The typed required getters also list a value they cannot parse.
-- **Invalid values are tracked per name.** Once any getter, required or not, finds a value invalid, the name is listed in `required` whenever a required getter recorded it, `stringRequired` included. It stays listed even if the value changes later.
+- **Only required getters affect `required`.** A value that `integer`, `float` or `boolean` rejects is reported in `validationErrors` only, so `integer("PORT")` rejecting `"abc"` and a later `stringRequired("PORT")` leave `required` empty. A name requested with several required getters is listed when any of them cannot read the value.
 - **Errors are reported once.** Reading the same invalid value again with the same getter adds no error. Reading it with another typed getter adds that getter's error. `number` and `integer` share one error.
 - **`integer` and `float` read what `Number()` reads.** Besides plain decimals, hex `0x`, binary `0b` and octal `0o` prefixes in either case, an exponent, a leading plus, a decimal point at the start or the end (`".5"`, `"5."`) and surrounding whitespace pass. A signed prefixed value (`"-0x1A"`, `"+0x1A"`), `"Infinity"`, `"NaN"` and a whitespace-only value do not. Decimals beyond double precision are rounded before the check, so `"1.0000000000000001"` is the integer `1`.
 - **`float` has the safe integer range.** Every double above `Number.MAX_SAFE_INTEGER` in magnitude is an integer, so `float` rejects all of them, `"1e20"` included.
 - **Messages quote raw values.** `" abc "` is reported as `Value ' abc ' is not a safe integer`. Object values in validation messages show as `[object Object]`.
 - **`array` stops at the first gap.** With `ITEMS_0` and `ITEMS_2` set but `ITEMS_1` missing, only `ITEMS_0` is read. An empty variable also stops the series. Empty pieces between commas are kept: `"a,,b"` gives `["a", "", "b"]`. `array` reports no errors and records nothing as required.
-- **`getErrors()` is evaluated when called.** Missing values are checked on every call, so a variable set after the getter call, for example by loading a `.env` file later, is no longer listed.
+- **`getErrors()` checks the current values.** Every call reads the required variables again, so a variable set or fixed after the getter call, for example by loading a `.env` file later, is no longer listed, and one that turned invalid is listed. The check adds nothing to `validationErrors`.
 - **`"object"` means `typeof === "object"`.** `null`, arrays and `Date` instances pass as `"object"`, in `typeValidation` and in schema entries.
 - **`jsonValidation` does not parse or check the top level.** Pass the result of `JSON.parse` yourself. Only array elements are checked to be objects: a string passes through when there are no rules, and `null` with `required` throws a `TypeError`.
 - **Partial results.** When some entries fail their type check, `keyTypeValueValidation` returns the entries that passed and pushes errors for the rest. When every entry fails and no rule fails, it returns `{}`, not `undefined`. Inspect `validationErrors` after the call.

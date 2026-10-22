@@ -370,6 +370,22 @@ describe("getEnvironmentVariables", () => {
 
             expect(env.getErrors().required).toEqual(["A", "B", "C"]);
         });
+
+        it("ignores a value only an optional getter rejected", () => {
+            const env = getEnvironmentVariables({ PORT: "abc" });
+            env.integer("PORT");
+            env.stringRequired("PORT");
+
+            expect(env.getErrors().required).toEqual([]);
+        });
+
+        it("lists a name once when string and integer reject it", () => {
+            const env = getEnvironmentVariables({ PORT: "abc" });
+            env.stringRequired("PORT");
+            env.integerRequired("PORT");
+
+            expect(env.getErrors().required).toEqual(["PORT"]);
+        });
     });
 
     describe("getErrors", () => {
@@ -383,6 +399,28 @@ describe("getEnvironmentVariables", () => {
             data.TEST_PROP = "late";
 
             expect(env.getErrors().required).toEqual([]);
+        });
+
+        it("drops a required value once it is fixed", () => {
+            const data: NodeJS.ProcessEnv = { PORT: "abc" };
+            const env = getEnvironmentVariables(data);
+            env.integerRequired("PORT");
+
+            expect(env.getErrors().required).toEqual(["PORT"]);
+
+            data.PORT = "8080";
+
+            expect(env.getErrors().required).toEqual([]);
+        });
+
+        it("lists a required value that turned invalid without reporting it", () => {
+            const data: NodeJS.ProcessEnv = { PORT: "8080" };
+            const env = getEnvironmentVariables(data);
+            env.integerRequired("PORT");
+            data.PORT = "abc";
+
+            expect(env.getErrors().required).toEqual(["PORT"]);
+            expect(env.validationErrors).toEqual([]);
         });
 
         it("exposes the same validationErrors array", () => {
