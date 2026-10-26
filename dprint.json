@@ -1,0 +1,17 @@
+{
+  "lineWidth": 120,
+  "indentWidth": 4,
+  "useTabs": false,
+  "typescript": {
+    "semiColons": "always",
+    "quoteStyle": "alwaysDouble",
+    "useBraces": "preferNone",
+    "singleBodyPosition": "nextLine",
+    "arrowFunction.useParentheses": "preferNone",
+    "binaryExpression.spaceSurroundingBitwiseAndArithmeticOperator": false
+  },
+  "excludes": ["**/node_modules", "build", "coverage"],
+  "plugins": [
+    "npm:@dprint/typescript@0.96.1"
+  ]
+}

@@ -1,24 +1,55 @@
 {
   "name": "@bafx/env-setup",
   "version": "1.55.0",
+  "description": "Typed access to process.env with required-variable tracking and JSON validation helpers",
+  "keywords": [
+    "env",
+    "environment-variables",
+    "process.env",
+    "config",
+    "validation",
+    "typescript"
+  ],
+  "homepage": "https://github.com/be-a-future/ts-env-setup#readme",
+  "bugs": {
+    "url": "https://github.com/be-a-future/ts-env-setup/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/be-a-future/ts-env-setup.git"
+  },
   "main": "build/index.js",
+  "types": "build/index.d.ts",
+  "files": [
+    "build",
+    "src",
+    "!src/__tests__"
+  ],
   "scripts": {
     "build": "rm -rf build && tsc",
-    "test": "jest"
+    "test": "jest",
+    "test:coverage": "jest --coverage",
+    "test:ci": "jest --ci --coverage",
+    "fmt": "dprint fmt",
+    "fmt:check": "dprint check",
+    "prepare": "husky",
+    "prepack": "npm run build"
   },
   "devDependencies": {
-    "@types/jest": "^27.4.1",
-    "@types/node": "^18.18.3",
-    "jest": "^27.5.1",
-    "ts-jest": "^27.1.4",
-    "typescript": "5.2.2"
+    "@commitlint/cli": "^21.2.4",
+    "@commitlint/config-conventional": "^21.2.4",
+    "@types/jest": "^30.0.0",
+    "@types/node": "^22.20.5",
+    "dprint": "0.64.0",
+    "husky": "^9.1.7",
+    "jest": "^30.5.2",
+    "ts-jest": "^29.4.14",
+    "typescript": "6.0.3"
   },
-  "packageManager": "yarn@3.6.4",
   "engines": {
-    "node": ">=18.18.0"
+    "node": ">=22"
   },
-  "volta": {
-    "node": "18.18.0",
-    "yarn": "3.6.4"
+  "publishConfig": {
+    "access": "public"
   }
 }
