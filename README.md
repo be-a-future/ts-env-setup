@@ -69,9 +69,24 @@ A missing variable or an empty string gives `undefined` without an error. The ty
 { key: "<variable name>", message: "Value '<raw value>' is not <expected>" }
 ```
 
+Optional scalar getters accept `defaultsTo` in their second argument:
+
+```ts
+env.string("HOST", { defaultsTo: "localhost" });
+env.integer("PORT", { min: 1, max: 65535, defaultsTo: 8080 });
+env.number("RETRIES", { defaultsTo: 0 });
+env.boolean("DEBUG", { defaultsTo: false });
+env.float("RATIO", { defaultsTo: 1.5 });
+env.string("MODE", { oneOf: ["A", "B"], defaultsTo: "A" });
+```
+
+A default is used only when the variable is missing or exactly `""`. Present values take precedence, including whitespace-only strings. Invalid present values still return `undefined` and record errors. Defaults must have the getter's result type and pass the same validation, including `oneOf`, safe numeric ranges, and configured integer bounds; invalid defaults return `undefined` and record errors too. Return types remain optional because validation can fail.
+
+`DefaultOptions<T>` is `{ defaultsTo?: T }`. Required getters do not accept defaults, and optional defaults do not change the environment object or affect subsequent required reads. Arrays and JSON validation helpers do not accept `defaultsTo`.
+
 #### `string(property: string, options?: StringOptions): string | undefined`
 
-Returns the raw value, untrimmed. An empty string is returned as `""`.
+Returns the raw value, untrimmed. Without a default, an empty string is returned as `""`.
 
 Pass `{ oneOf: ["A", "B"] }` to restrict the allowed values. Matching is exact and case-sensitive, without trimming. A value outside the list returns `undefined` and records a validation error. Missing variables produce no validation error. An empty list rejects every present value, including an empty string.
 
@@ -80,7 +95,7 @@ const mode = env.string("TEST_PROP", { oneOf: ["A", "B"] }); // "A" | "B" | unde
 const requiredMode = env.stringRequired("TEST_PROP", { oneOf: ["A", "B"] }); // "A" | "B"
 ```
 
-`StringOptions<T extends string = string>` has an optional `oneOf?: readonly T[]` field. Both getters infer the allowed literal union from an inline list and accept readonly arrays.
+`StringOptions<T extends string = string>` extends `DefaultOptions` and adds an optional `oneOf?: readonly T[]` field. Its `defaultsTo` value must belong to the inferred `oneOf` union. Both getters infer the allowed literal union from an inline list and accept readonly arrays.
 
 #### `integer(property: string, options?: IntegerOptions): number | undefined`
 
@@ -92,15 +107,15 @@ env.number("RETRIES", { min: 0 });
 env.integerRequired("WORKERS", { min: 1 });
 ```
 
-`IntegerOptions` has optional `min?: number` and `max?: number` fields. The same options work with `number`, `integerRequired`, and `numberRequired`. Required getters recheck all supplied bounds in `getErrors().required`.
+`IntegerOptions` extends `DefaultOptions<number>` and adds optional `min?: number` and `max?: number` fields. The same options work with `number`; required variants accept only `min` and `max`. Required getters recheck all supplied bounds in `getErrors().required`.
 
 Reads the value with `Number()` and accepts it when the result is a safe integer (`Number.isSafeInteger`). Besides plain decimals such as `"42"`, `"-5"`, `"007"` or `"1.0"`, it accepts hex `"0x1A"`, binary `"0b101"` and octal `"0o17"` with the prefix in either case, an exponent `"1e3"`, a leading plus `"+5"`, a decimal point at the end `"5."` or at the start `".5e1"`, and surrounding whitespace `" 8080 "`. Rejected with `is not a safe integer`: `"3.9"`, `".5"`, `"12px"`, `"abc"`, a signed hex, binary or octal value (`"-0x1A"`, `"+0x1A"`), `"Infinity"`, `"NaN"`, a whitespace-only value and integers beyond `Number.MAX_SAFE_INTEGER` in either direction. Decimals beyond double precision are rounded before the check, so `"1.0000000000000001"` gives `1`. `"-0"` gives `-0`.
 
-#### `float(property: string): number | undefined`
+#### `float(property: string, options?: FloatOptions): number | undefined`
 
 Reads the value with `Number()` and accepts any finite number except an integer outside the safe range. Besides plain decimals such as `"3.14"`, `"-0.5"` or `"42"`, it accepts hex `"0x1A"`, binary `"0b101"` and octal `"0o17"` with the prefix in either case, an exponent `"1e-3"`, a leading plus `"+5"`, a decimal point at the start `".5"` or at the end `"5."`, and surrounding whitespace `" 2.5 "`. Rejected with `is not a number`: `"abc"`, `"12px"`, a signed hex, binary or octal value (`"-0x1A"`, `"+0x1A"`), `"NaN"`, `"Infinity"`, `"-Infinity"`, a whitespace-only value, `"9007199254740993"`, `"1e20"`. `"-0"` gives `-0`.
 
-#### `boolean(property: string): boolean | undefined`
+#### `boolean(property: string, options?: BoolOptions): boolean | undefined`
 
 Case-insensitive. `"true"` and `"1"` give `true`, `"false"` and `"0"` give `false`. Anything else is rejected with `is not a boolean`.
 
@@ -127,11 +142,11 @@ The index is appended to `property` without a separator, so include the separato
 
 ### Required getters
 
-#### `stringRequired(name: string, options?: StringOptions): string`
-#### `integerRequired(name: string, options?: IntegerOptions): number`
+#### `stringRequired(name: string, options?: Omit<StringOptions, "defaultsTo">): string`
+#### `integerRequired(name: string, options?: Omit<IntegerOptions, "defaultsTo">): number`
 #### `floatRequired(name: string): number`
 #### `booleanRequired(name: string): boolean`
-#### `numberRequired(name: string, options?: IntegerOptions): number`
+#### `numberRequired(name: string, options?: Omit<IntegerOptions, "defaultsTo">): number`
 
 Same parsing as the plain getters, plus `name` is recorded as required, once, in the order of the first request. `numberRequired` is a deprecated alias of `integerRequired`.
 
@@ -262,6 +277,9 @@ Declarations are bundled. The package root exports these types:
 
 | Type | Meaning |
 |---|---|
+| `DefaultOptions<T>` | optional `defaultsTo` value for non-required scalar getters |
+| `FloatOptions` | alias of `DefaultOptions<number>` for `float` |
+| `BoolOptions` | alias of `DefaultOptions<boolean>` for `boolean` |
 | `StringOptions` | optional `oneOf` constraint for string getters |
 | `IntegerOptions` | optional inclusive `min` and `max` bounds for integer getters and number aliases |
 | `IValidationSchema` | one schema entry of `keyTypeValueValidation` |
