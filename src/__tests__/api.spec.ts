@@ -35,6 +35,7 @@ describe("public API surface", () => {
             "numberRequired",
             "string",
             "stringRequired",
+            "validateOrExit",
             "validationErrors",
         ]);
     });

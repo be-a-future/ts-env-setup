@@ -148,6 +148,16 @@ getErrors(): { required: string[]; validationErrors: { key: string; message: str
 - `required` lists the recorded names whose value is missing, an empty string, or cannot be read by one of the required getters the name was requested with. Each name appears once, in the order of the first request. Every call checks the current values, so call it after all getters.
 - `validationErrors` is the same array instance as `env.validationErrors`.
 
+### `validateOrExit(): true`
+
+Call after reading all configuration values to stop startup when any required variable is missing or invalid:
+
+Returns `true` when validation passes. On failure, prints the formatted report with `console.error()` and exits with status `1`.
+
+```ts
+env.validateOrExit(); // returns true when valid; prints errors and exits otherwise
+```
+
 ### `validationErrors: { key: string; message: string; }[]`
 
 Live array of errors from the typed getters, `jsonValidation` and `keyTypeValueValidation`. It accumulates across calls on the same `env` instance.

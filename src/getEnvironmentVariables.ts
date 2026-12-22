@@ -21,7 +21,14 @@ export type IntegerOptions = {
 export const getEnvironmentVariables = (environmentData = process.env) => {
     // name in first request order, readers of the required getters it was requested with
     const required = new Map<string, ((value: string) => unknown)[]>();
+    const requiredHelp = new Map<string, Set<string>>();
     const validationErrors: { key: string; message: string; }[] = [];
+
+    const addRequiredHelp = (name: string, description: string) => {
+        const descriptions = requiredHelp.get(name) ?? new Set<string>();
+        descriptions.add(description);
+        requiredHelp.set(name, descriptions);
+    };
 
     const string = <const T extends string = string>(property: string, options?: StringOptions<T>): Optional<T> => {
         const value = environmentData[property];
@@ -129,7 +136,45 @@ export const getEnvironmentVariables = (environmentData = process.env) => {
         validationErrors,
     });
 
-    const collectRequired = <T>(fn: (property: string) => Optional<T>, read: (value: string) => Optional<T>) => {
+    const formatErrorReport = (errors: ReturnType<typeof getErrors>): string => {
+        const sections: string[] = ["Invalid environment configuration"];
+        if (errors.required.length > 0) {
+            sections.push([
+                "Missing or invalid required variables:",
+                ...errors.required.map(name => {
+                    const current = environmentData[name];
+                    return `  - ${name} - required, ${[...requiredHelp.get(name)!].join("; ")}, current: ${
+                        current === undefined ? "<missing>" : JSON.stringify(current)
+                    }`;
+                }),
+            ].join("\n"));
+        }
+
+        if (errors.validationErrors.length > 0) {
+            sections.push([
+                "Validation errors:",
+                ...errors.validationErrors.map(error => `  - ${error.key}: ${error.message}`),
+            ].join("\n"));
+        }
+
+        return sections.join("\n\n");
+    };
+
+    const validateOrExit = (): true => {
+        const errors = getErrors();
+        if (errors.required.length > 0 || errors.validationErrors.length > 0) {
+            console.error(formatErrorReport(errors));
+            process.exit(1);
+        }
+
+        return true;
+    };
+
+    const collectRequired = <T>(
+        fn: (property: string) => Optional<T>,
+        read: (value: string) => Optional<T>,
+        help: string,
+    ) => {
         const readRaw = (value: string) => read(value.trim());
         return (name: string): T => {
             const reads = required.get(name) ?? [];
@@ -137,6 +182,7 @@ export const getEnvironmentVariables = (environmentData = process.env) => {
                 reads.push(readRaw);
 
             required.set(name, reads);
+            addRequiredHelp(name, help);
 
             return fn(name) as T;
         };
@@ -164,6 +210,14 @@ export const getEnvironmentVariables = (environmentData = process.env) => {
         const reads = required.get(name) ?? [];
         reads.push(value => readBoundedInteger(value.trim(), options));
         required.set(name, reads);
+        addRequiredHelp(
+            name,
+            [
+                "type: integer",
+                ...options.min !== undefined ? [`min: ${options.min}`] : [],
+                ...options.max !== undefined ? [`max: ${options.max}`] : [],
+            ].join(", "),
+        );
 
         return integer(name, options) as number;
     };
@@ -175,6 +229,12 @@ export const getEnvironmentVariables = (environmentData = process.env) => {
             reads.push(value => allowed.includes(value as T) ? value : undefined);
         }
         required.set(name, reads);
+        addRequiredHelp(
+            name,
+            options?.oneOf
+                ? `type: string, oneOf: ${JSON.stringify(options.oneOf)}`
+                : "type: string",
+        );
 
         return string(name, options) as T;
     };
@@ -190,12 +250,17 @@ export const getEnvironmentVariables = (environmentData = process.env) => {
         keyTypeValueValidation,
         array,
         stringRequired,
-        booleanRequired: collectRequired(boolean, readBoolean),
+        booleanRequired: collectRequired(
+            boolean,
+            readBoolean,
+            "type: boolean, allowed: true, false, 1, 0 (case-insensitive)",
+        ),
         integerRequired,
-        floatRequired: collectRequired(float, readFloat),
+        floatRequired: collectRequired(float, readFloat, "type: float"),
         /** @deprecated Use `integerRequired`. */
         numberRequired: integerRequired,
         getErrors,
+        validateOrExit,
         validationErrors,
     };
 };
