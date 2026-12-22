@@ -69,11 +69,30 @@ A missing variable or an empty string gives `undefined` without an error. The ty
 { key: "<variable name>", message: "Value '<raw value>' is not <expected>" }
 ```
 
-#### `string(property: string): string | undefined`
+#### `string(property: string, options?: StringOptions): string | undefined`
 
 Returns the raw value, untrimmed. An empty string is returned as `""`.
 
-#### `integer(property: string): number | undefined`
+Pass `{ oneOf: ["A", "B"] }` to restrict the allowed values. Matching is exact and case-sensitive, without trimming. A value outside the list returns `undefined` and records a validation error. Missing variables produce no validation error. An empty list rejects every present value, including an empty string.
+
+```ts
+const mode = env.string("TEST_PROP", { oneOf: ["A", "B"] }); // "A" | "B" | undefined
+const requiredMode = env.stringRequired("TEST_PROP", { oneOf: ["A", "B"] }); // "A" | "B"
+```
+
+`StringOptions<T extends string = string>` has an optional `oneOf?: readonly T[]` field. Both getters infer the allowed literal union from an inline list and accept readonly arrays.
+
+#### `integer(property: string, options?: IntegerOptions): number | undefined`
+
+Optional `min` and `max` bounds are inclusive. An omitted `min` defaults to `Number.MIN_SAFE_INTEGER`; an omitted `max` defaults to `Number.MAX_SAFE_INTEGER`. Values must always be safe integers, even with wider explicit bounds. A value outside the bounds returns `undefined` and records a validation error.
+
+```ts
+env.integer("PORT", { min: 1, max: 65535 });
+env.number("RETRIES", { min: 0 });
+env.integerRequired("WORKERS", { min: 1 });
+```
+
+`IntegerOptions` has optional `min?: number` and `max?: number` fields. The same options work with `number`, `integerRequired`, and `numberRequired`. Required getters recheck all supplied bounds in `getErrors().required`.
 
 Reads the value with `Number()` and accepts it when the result is a safe integer (`Number.isSafeInteger`). Besides plain decimals such as `"42"`, `"-5"`, `"007"` or `"1.0"`, it accepts hex `"0x1A"`, binary `"0b101"` and octal `"0o17"` with the prefix in either case, an exponent `"1e3"`, a leading plus `"+5"`, a decimal point at the end `"5."` or at the start `".5e1"`, and surrounding whitespace `" 8080 "`. Rejected with `is not a safe integer`: `"3.9"`, `".5"`, `"12px"`, `"abc"`, a signed hex, binary or octal value (`"-0x1A"`, `"+0x1A"`), `"Infinity"`, `"NaN"`, a whitespace-only value and integers beyond `Number.MAX_SAFE_INTEGER` in either direction. Decimals beyond double precision are rounded before the check, so `"1.0000000000000001"` gives `1`. `"-0"` gives `-0`.
 
@@ -85,7 +104,7 @@ Reads the value with `Number()` and accepts any finite number except an integer 
 
 Case-insensitive. `"true"` and `"1"` give `true`, `"false"` and `"0"` give `false`. Anything else is rejected with `is not a boolean`.
 
-#### `number(property: string): number | undefined`
+#### `number(property: string, options?: IntegerOptions): number | undefined`
 
 Deprecated alias of `integer`, the same function. Use `integer`.
 
@@ -108,13 +127,15 @@ The index is appended to `property` without a separator, so include the separato
 
 ### Required getters
 
-#### `stringRequired(name: string): string`
-#### `integerRequired(name: string): number`
+#### `stringRequired(name: string, options?: StringOptions): string`
+#### `integerRequired(name: string, options?: IntegerOptions): number`
 #### `floatRequired(name: string): number`
 #### `booleanRequired(name: string): boolean`
-#### `numberRequired(name: string): number`
+#### `numberRequired(name: string, options?: IntegerOptions): number`
 
 Same parsing as the plain getters, plus `name` is recorded as required, once, in the order of the first request. `numberRequired` is a deprecated alias of `integerRequired`.
+
+With `oneOf`, `stringRequired` also lists the name in `getErrors().required` when its current value is outside any allowed list supplied for that name.
 
 The declared return types are non-optional for convenience, but at runtime the value is `undefined` when the variable is missing or invalid. Check `getErrors().required` before using the config.
 
@@ -126,6 +147,16 @@ getErrors(): { required: string[]; validationErrors: { key: string; message: str
 
 - `required` lists the recorded names whose value is missing, an empty string, or cannot be read by one of the required getters the name was requested with. Each name appears once, in the order of the first request. Every call checks the current values, so call it after all getters.
 - `validationErrors` is the same array instance as `env.validationErrors`.
+
+### `validateOrExit(): true`
+
+Call after reading all configuration values to stop startup when any required variable is missing or invalid:
+
+Returns `true` when validation passes. On failure, prints the formatted report with `console.error()` and exits with status `1`.
+
+```ts
+env.validateOrExit(); // returns true when valid; prints errors and exits otherwise
+```
 
 ### `validationErrors: { key: string; message: string; }[]`
 
@@ -231,6 +262,8 @@ Declarations are bundled. The package root exports these types:
 
 | Type | Meaning |
 |---|---|
+| `StringOptions` | optional `oneOf` constraint for string getters |
+| `IntegerOptions` | optional inclusive `min` and `max` bounds for integer getters and number aliases |
 | `IValidationSchema` | one schema entry of `keyTypeValueValidation` |
 | `ValidationRules` | rules of `jsonValidation` |
 | `KeyTypeValueValidationRules` | rules of `keyTypeValueValidation` |
