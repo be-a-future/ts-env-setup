@@ -1,6 +1,6 @@
 {
   "name": "@bafx/env-setup",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "Typed access to process.env with required-variable tracking and JSON validation helpers",
   "keywords": [
     "env",

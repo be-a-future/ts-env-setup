@@ -1,5 +1,15 @@
 # Changelog
 
+## [2.0.1](https://github.com/be-a-future/ts-env-setup/compare/v2.0.0...v2.0.1) (2026-12-22)
+
+
+### Bug Fixes
+
+* readme release section ([404181a](https://github.com/be-a-future/ts-env-setup/commit/404181afb707e21ce073e0630c60d80c788af435))
+* readme release section ([30588a9](https://github.com/be-a-future/ts-env-setup/commit/30588a9d13d3fcf91bec66bb4b6d7c3b3c9d7149))
+* release version fix ([d1e0b70](https://github.com/be-a-future/ts-env-setup/commit/d1e0b70850911368585fd062a9c6851ff289a74e))
+* release version fix ([7681afe](https://github.com/be-a-future/ts-env-setup/commit/7681afe2ff2df69f00c937075724307bb71c347e))
+
 ## [2.0.0](https://github.com/be-a-future/ts-env-setup/compare/v1.55.0...v2.0.0) (2026-12-22)
 
 
