@@ -282,3 +282,8 @@ npm run fmt:check     # dprint check
 ```
 
 Commit messages follow Conventional Commits and are checked by commitlint. They drive the changelog and the version number.
+
+## Releases
+
+Merge Conventional Commits into `main`, then merge the generated Release Please PR. CI creates the GitHub release and
+publishes to npm using the configured trusted publisher.
