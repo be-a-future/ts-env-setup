@@ -38,7 +38,7 @@ describe("getEnvironmentVariables validation facade", () => {
 
             expect(env.jsonValidation({ port: 8080 }, { required: ["host"] })).toBeUndefined();
             expect(env.getErrors().validationErrors).toEqual([
-                { key: "typeError", message: `Object '{"port":8080}' is missing keys: ["host"]` },
+                { key: "typeError", message: `Object is missing keys: ["host"]` },
             ]);
         });
 
@@ -49,7 +49,7 @@ describe("getEnvironmentVariables validation facade", () => {
             expect(env.validationErrors).toEqual([
                 {
                     key: "jsonSemanticError",
-                    message: "Field: port: Value '80' of type 'string' is not assignable to type 'number'",
+                    message: "Field: port: Value of type 'string' is not assignable to type 'number'",
                 },
             ]);
         });
@@ -60,7 +60,7 @@ describe("getEnvironmentVariables validation facade", () => {
 
             expect(env.jsonValidation(data, {})).toBeUndefined();
             expect(env.validationErrors).toEqual([
-                { key: "typeError", message: "Parsed value is not an Object! Received: [1]" },
+                { key: "typeError", message: "Parsed value is not an Object!" },
             ]);
         });
 
@@ -69,7 +69,7 @@ describe("getEnvironmentVariables validation facade", () => {
 
             expect(env.jsonValidation([{ a: 1 }, { b: 2 }], { required: ["a"] })).toBeUndefined();
             expect(env.validationErrors).toEqual([
-                { key: "typeError", message: `Object '{"b":2}' is missing keys: ["a"]` },
+                { key: "typeError", message: `Object is missing keys: ["a"]` },
             ]);
         });
 
@@ -121,8 +121,8 @@ describe("getEnvironmentVariables validation facade", () => {
 
             expect(env.keyTypeValueValidation(mixed as IValidationSchema[], {})).toEqual({ name: "Jan" });
             expect(env.validationErrors).toEqual([
-                { key: "age", message: "Value '25' of type 'string' is not assignable to type 'number'" },
-                { key: "isStudent", message: "Value 'true' of type 'string' is not assignable to type 'boolean'" },
+                { key: "age", message: "Value of type 'string' is not assignable to type 'number'" },
+                { key: "isStudent", message: "Value of type 'string' is not assignable to type 'boolean'" },
             ]);
         });
 
@@ -132,7 +132,7 @@ describe("getEnvironmentVariables validation facade", () => {
 
             expect(env.keyTypeValueValidation(data, {})).toBeUndefined();
             expect(env.validationErrors).toEqual([
-                { key: "typeError", message: "Parsed value is not an Object! Received: [1,\"string\",true]" },
+                { key: "typeError", message: "Parsed value is not an Object!" },
             ]);
         });
 
@@ -142,7 +142,7 @@ describe("getEnvironmentVariables validation facade", () => {
 
             expect(env.keyTypeValueValidation(data, {})).toBeUndefined();
             expect(env.validationErrors).toEqual([
-                { key: "typeError", message: `Object '{"key":"age","value":25}' is missing keys: ["type"]` },
+                { key: "typeError", message: `Object is missing keys: ["type"]` },
             ]);
         });
 
@@ -151,7 +151,7 @@ describe("getEnvironmentVariables validation facade", () => {
             const data = [{ key: "isStudent", type: "bool", value: true }];
 
             expect(env.keyTypeValueValidation(data as IValidationSchema[], {})).toBeUndefined();
-            expect(env.validationErrors).toEqual([{ key: "isStudent", message: "Type 'bool' is not valid type." }]);
+            expect(env.validationErrors).toEqual([{ key: "isStudent", message: "Schema type is not supported." }]);
         });
 
         it("pushes errors to the same list as jsonValidation", () => {
@@ -180,7 +180,7 @@ describe("getEnvironmentVariables validation facade", () => {
             expect(env.keyTypeValueValidation(schema, { required: ["email"] })).toBeUndefined();
             expect(env.validationErrors).toEqual([{
                 key: "typeError",
-                message: `Object '{"name":"Ladislav","age":25,"isStudent":true}' is missing keys: ["email"]`,
+                message: `Object is missing keys: ["email"]`,
             }]);
         });
 
@@ -193,7 +193,7 @@ describe("getEnvironmentVariables validation facade", () => {
             expect(env.keyTypeValueValidation(single, { typeValidation: { name: "number" } })).toBeUndefined();
             expect(env.validationErrors).toEqual([{
                 key: "jsonSemanticError",
-                message: "Field: name: Value 'Ladislav' of type 'string' is not assignable to type 'number'",
+                message: "Field: name: Value of type 'string' is not assignable to type 'number'",
             }]);
         });
 
@@ -203,8 +203,8 @@ describe("getEnvironmentVariables validation facade", () => {
 
             expect(env.keyTypeValueValidation(data, { required: ["age"] })).toBeUndefined();
             expect(env.validationErrors).toEqual([
-                { key: "age", message: "Value '25' of type 'string' is not assignable to type 'number'" },
-                { key: "typeError", message: `Object '{}' is missing keys: ["age"]` },
+                { key: "age", message: "Value of type 'string' is not assignable to type 'number'" },
+                { key: "typeError", message: `Object is missing keys: ["age"]` },
             ]);
         });
     });

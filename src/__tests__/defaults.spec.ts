@@ -67,7 +67,7 @@ describe("optional getter defaults", () => {
         const env = getEnvironmentVariables({});
         // @ts-expect-error The default must belong to oneOf.
         expect(env.string("MODE", { oneOf: ["A", "B"], defaultsTo: "C" })).toBeUndefined();
-        expect(env.validationErrors).toEqual([{ key: "MODE", message: "Value 'C' is not one of [\"A\",\"B\"]" }]);
+        expect(env.validationErrors).toEqual([{ key: "MODE", message: "Value is not one of [\"A\",\"B\"]" }]);
     });
 
     it("validates numeric defaults against bounds and numeric parsing rules", () => {
@@ -76,9 +76,9 @@ describe("optional getter defaults", () => {
         expect(env.integer("COUNT", { defaultsTo: 1.5 })).toBeUndefined();
         expect(env.float("RATIO", { defaultsTo: Infinity })).toBeUndefined();
         expect(env.validationErrors).toEqual([
-            { key: "PORT", message: "Value '7' is not a safe integer between 1 and 6" },
-            { key: "COUNT", message: "Value '1.5' is not a safe integer" },
-            { key: "RATIO", message: "Value 'Infinity' is not a number" },
+            { key: "PORT", message: "Value is not a safe integer between 1 and 6" },
+            { key: "COUNT", message: "Value is not a safe integer" },
+            { key: "RATIO", message: "Value is not a number" },
         ]);
     });
 

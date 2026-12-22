@@ -59,12 +59,12 @@ export function hasCorrectType(obj: IValidationSchema, customTypesMapping?: Reco
 
 export function validateArrayOfObjects(array: Input): IErrorValidation[] {
     if (!Array.isArray(array))
-        return [{ key: "typeError", message: `Parsed value is not an Array! Received: ${JSON.stringify(array)}` }];
+        return [{ key: "typeError", message: "Parsed value is not an Array!" }];
 
     if (!array.every(isObject)) {
         return [{
             key: "typeError",
-            message: `Parsed value is not an Object! Received: ${JSON.stringify(array.filter(obj => !isObject(obj)))}`,
+            message: "Parsed value is not an Object!",
         }];
     }
 
@@ -81,7 +81,7 @@ export function getValidationSchemaErrors(
     if (withMissingKeys.some(arr => arr.missingKeys.length > 0)) {
         return withMissingKeys.map(obj => ({
             key: "typeError",
-            message: `Object '${JSON.stringify(obj.source)}' is missing keys: ${JSON.stringify(obj.missingKeys)}`,
+            message: `Object is missing keys: ${JSON.stringify(obj.missingKeys)}`,
         }));
     }
 
@@ -89,7 +89,7 @@ export function getValidationSchemaErrors(
     const notValidSchemaTypes = schema?.filter(value => !validSchemaTypes.includes(value.type));
 
     if (notValidSchemaTypes.length > 0)
-        return notValidSchemaTypes.map(obj => ({ key: obj.key, message: `Type '${obj.type}' is not valid type.` }));
+        return notValidSchemaTypes.map(obj => ({ key: obj.key, message: "Schema type is not supported." }));
 
     return [];
 }
@@ -105,7 +105,7 @@ export function getValidatedSchema(
 
             const error: IErrorValidation = {
                 key: curr.key,
-                message: `Value '${curr.value}' of type '${typeof curr
+                message: `Value of type '${typeof curr
                     .value}' is not assignable to type '${curr.type}'`,
             };
             const errors = acc.errors ? [...acc.errors, error] : [error];
@@ -124,7 +124,7 @@ export function validateJsonSemantics(input: IResValue, validation: ValidationRu
 
         return [{
             key: "typeError",
-            message: `Object '${JSON.stringify(input)}' is missing keys: ${missingKeys}`,
+            message: `Object is missing keys: ${missingKeys}`,
         }];
     }
 
@@ -136,7 +136,7 @@ export function validateJsonSemantics(input: IResValue, validation: ValidationRu
             return value !== undefined && actual !== type
                 ? [...errors, {
                     key: "jsonSemanticError",
-                    message: `Field: ${name}: Value '${value}' of type '${actual}' is not assignable to type '${type}'`,
+                    message: `Field: ${name}: Value of type '${actual}' is not assignable to type '${type}'`,
                 }]
                 : [...errors];
         },
