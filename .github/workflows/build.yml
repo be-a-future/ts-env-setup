@@ -48,6 +48,9 @@ jobs:
       - name: Test
         run: npm run test:ci
 
+      - name: Check npm package contents
+        run: npm pack --dry-run
+
   release:
     needs: build
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
@@ -66,6 +69,8 @@ jobs:
       - name: Checkout
         if: ${{ steps.release.outputs.release_created }}
         uses: actions/checkout@v5
+        with:
+          ref: ${{ steps.release.outputs.tag_name }}
 
       - name: Setup Node
         if: ${{ steps.release.outputs.release_created }}
@@ -81,4 +86,4 @@ jobs:
 
       - name: Publish
         if: ${{ steps.release.outputs.release_created }}
-        run: npm publish
+        run: npm publish --access public --registry https://registry.npmjs.org/
