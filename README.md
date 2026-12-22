@@ -49,10 +49,10 @@ With `HOST` missing and `PORT=70000`, validation prints:
 Invalid environment configuration
 
 Missing or invalid required variables:
-  - HOST - required, type: string, current: <missing>
+  - HOST - required, type: string
 
 Validation errors:
-  - PORT: Value '70000' is not a safe integer between 1 and 65535
+  - PORT: Value is not a safe integer between 1 and 65535
 ```
 
 It then exits with status `1`, without a stack trace. Valid configuration returns `true` and startup continues.
@@ -150,15 +150,15 @@ env.validateOrExit();
 
 Call after all getters. Returns `true` when valid. If there are missing or invalid required variables, or any collected validation errors, it calls `console.error()` with a formatted report and then `process.exit(1)`.
 
-Required entries include the expected type, configured constraints, and current raw value:
+Required entries include the expected type and configured constraints:
 
 ```text
-  - HOST - required, type: string, current: <missing>
-  - PORT - required, type: integer, min: 5, max: 700, current: "701"
-  - MODE - required, type: string, oneOf: ["A","B"], current: "C"
+  - HOST - required, type: string
+  - PORT - required, type: integer, min: 5, max: 700
+  - MODE - required, type: string, oneOf: ["A","B"]
 ```
 
-Present values are JSON-quoted so empty strings and whitespace are visible. Repeated identical requirements appear once; different requirements for one variable are separated by semicolons. The formatter is internal.
+Received values and JSON payloads are omitted from diagnostic messages. Repeated identical requirements appear once; different requirements for one variable are separated by semicolons. The formatter is internal.
 
 ### Handle errors yourself with `getErrors()`
 
@@ -179,7 +179,7 @@ if (required.length > 0 || validationErrors.length > 0) {
 
 Required values are checked again on every call. If a name was read with several required getters, it fails when any of those requirements fail.
 
-Validation errors accumulate from getters and JSON helpers. Fixing an environment value does not clear an error already collected. Repeating the same scalar error with the same key and message does not add a duplicate. Neither `getErrors()` nor `validateOrExit()` adds validation errors while checking required values.
+Validation errors accumulate from getters and JSON helpers. Fixing an environment value does not clear an error already collected. Repeating the same scalar error with the same key and constraint does not add a duplicate. Neither `getErrors()` nor `validateOrExit()` adds validation errors while checking required values.
 
 ## Read arrays
 
@@ -254,7 +254,6 @@ Entries with mismatched value types are omitted and produce validation errors. T
 - `jsonValidation` checks array elements are objects, but does not validate the top-level shape otherwise. Pass a plain object or an array of plain objects. For example, `null` with required fields throws a `TypeError`.
 - Type checks use JavaScript's `typeof`. An `object` field therefore accepts `null`, arrays, and `Date` instances.
 - Missing keys and malformed entries use the error key `typeError`; field type mismatches use `jsonSemanticError`. Unknown schema types and schema value mismatches use the entry's key.
-- Validation messages stringify object values as `[object Object]`.
 
 </details>
 

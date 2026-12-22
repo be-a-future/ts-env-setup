@@ -74,7 +74,7 @@ describe("getEnvironmentVariables", () => {
             expect(env.integer("TEST_PROP")).toBeUndefined();
             expect(env.validationErrors).toEqual([{
                 key: "TEST_PROP",
-                message: `Value '${value}' is not a safe integer`,
+                message: `Value is not a safe integer`,
             }]);
         });
 
@@ -82,7 +82,7 @@ describe("getEnvironmentVariables", () => {
             const env = getEnvironmentVariables({ TEST_PROP: "  " });
 
             expect(env.integer("TEST_PROP")).toBeUndefined();
-            expect(env.validationErrors).toEqual([{ key: "TEST_PROP", message: "Value '  ' is not a safe integer" }]);
+            expect(env.validationErrors).toEqual([{ key: "TEST_PROP", message: "Value is not a safe integer" }]);
         });
 
         it("N-01 does not list invalid value as required", () => {
@@ -98,7 +98,7 @@ describe("getEnvironmentVariables", () => {
             env.integer("TEST_PROP");
             env.integerRequired("TEST_PROP");
 
-            expect(env.validationErrors).toEqual([{ key: "TEST_PROP", message: "Value 'abc' is not a safe integer" }]);
+            expect(env.validationErrors).toEqual([{ key: "TEST_PROP", message: "Value is not a safe integer" }]);
         });
 
         it("N-01 reports every invalid variable", () => {
@@ -107,8 +107,8 @@ describe("getEnvironmentVariables", () => {
             env.integer("B");
 
             expect(env.validationErrors).toEqual([
-                { key: "A", message: "Value 'abc' is not a safe integer" },
-                { key: "B", message: "Value 'abc' is not a safe integer" },
+                { key: "A", message: "Value is not a safe integer" },
+                { key: "B", message: "Value is not a safe integer" },
             ]);
         });
     });
@@ -153,7 +153,7 @@ describe("getEnvironmentVariables", () => {
                 expect(env.float("TEST_PROP")).toBeUndefined();
                 expect(env.validationErrors).toEqual([{
                     key: "TEST_PROP",
-                    message: `Value '${value}' is not a number`,
+                    message: `Value is not a number`,
                 }]);
             },
         );
@@ -164,7 +164,7 @@ describe("getEnvironmentVariables", () => {
             env.float("TEST_PROP");
             env.floatRequired("TEST_PROP");
 
-            expect(env.validationErrors).toEqual([{ key: "TEST_PROP", message: "Value 'abc' is not a number" }]);
+            expect(env.validationErrors).toEqual([{ key: "TEST_PROP", message: "Value is not a number" }]);
         });
     });
 
@@ -184,7 +184,7 @@ describe("getEnvironmentVariables", () => {
 
             expect(env.number("TEST_PROP")).toBeUndefined();
             expect(env.integer("TEST_PROP")).toBeUndefined();
-            expect(env.validationErrors).toEqual([{ key: "TEST_PROP", message: "Value '3.9' is not a safe integer" }]);
+            expect(env.validationErrors).toEqual([{ key: "TEST_PROP", message: "Value is not a safe integer" }]);
         });
 
         it("numberRequired lists invalid and missing variables as required", () => {
@@ -231,7 +231,7 @@ describe("getEnvironmentVariables", () => {
             const env = getEnvironmentVariables({ TEST_PROP: value });
 
             expect(env.boolean("TEST_PROP")).toBeUndefined();
-            expect(env.validationErrors).toEqual([{ key: "TEST_PROP", message: `Value '${value}' is not a boolean` }]);
+            expect(env.validationErrors).toEqual([{ key: "TEST_PROP", message: `Value is not a boolean` }]);
         });
 
         it("N-02 does not list invalid value as required", () => {
@@ -247,7 +247,7 @@ describe("getEnvironmentVariables", () => {
             env.boolean("TEST_PROP");
             env.booleanRequired("TEST_PROP");
 
-            expect(env.validationErrors).toEqual([{ key: "TEST_PROP", message: "Value 'yes' is not a boolean" }]);
+            expect(env.validationErrors).toEqual([{ key: "TEST_PROP", message: "Value is not a boolean" }]);
         });
     });
 
@@ -308,7 +308,7 @@ describe("getEnvironmentVariables", () => {
 
             expect(env.integerRequired("TEST_PROP")).toBeUndefined();
             expect(env.getErrors().required).toEqual(["TEST_PROP"]);
-            expect(env.validationErrors).toEqual([{ key: "TEST_PROP", message: "Value 'abc' is not a safe integer" }]);
+            expect(env.validationErrors).toEqual([{ key: "TEST_PROP", message: "Value is not a safe integer" }]);
         });
 
         it("reports invalid required float", () => {
@@ -316,7 +316,7 @@ describe("getEnvironmentVariables", () => {
 
             expect(env.floatRequired("TEST_PROP")).toBeUndefined();
             expect(env.getErrors().required).toEqual(["TEST_PROP"]);
-            expect(env.validationErrors).toEqual([{ key: "TEST_PROP", message: "Value 'abc' is not a number" }]);
+            expect(env.validationErrors).toEqual([{ key: "TEST_PROP", message: "Value is not a number" }]);
         });
 
         it("reports missing required boolean", () => {
@@ -331,7 +331,7 @@ describe("getEnvironmentVariables", () => {
 
             expect(env.booleanRequired("TEST_PROP")).toBeUndefined();
             expect(env.getErrors().required).toEqual(["TEST_PROP"]);
-            expect(env.validationErrors).toEqual([{ key: "TEST_PROP", message: "Value 'yes' is not a boolean" }]);
+            expect(env.validationErrors).toEqual([{ key: "TEST_PROP", message: "Value is not a boolean" }]);
         });
 
         it("reports only the missing ones in call order", () => {

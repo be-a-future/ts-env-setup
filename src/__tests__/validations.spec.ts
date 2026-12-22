@@ -209,7 +209,7 @@ describe("validation", () => {
             const result = validateArrayOfObjects(nonArray as unknown as Input);
             expect(result).toEqual([{
                 key: "typeError",
-                message: `Parsed value is not an Array! Received: "not an array"`,
+                message: `Parsed value is not an Array!`,
             }]);
         });
 
@@ -218,7 +218,7 @@ describe("validation", () => {
             const result = validateArrayOfObjects(arrayWithNonObjects as unknown as IValidationSchema[]);
             expect(result).toEqual([{
                 key: "typeError",
-                message: `Parsed value is not an Object! Received: [1,"string",true]`,
+                message: `Parsed value is not an Object!`,
             }]);
         });
 
@@ -228,17 +228,23 @@ describe("validation", () => {
             expect(result).toEqual([]);
         });
 
-        it.each([
-            [[null], "[null]"],
-            [[[1]], "[[1]]"],
-            [[new Date(0)], "[\"1970-01-01T00:00:00.000Z\"]"],
-        ])(
-            "rejects %j as array of objects",
-            (input, received) =>
-                expect(validateArrayOfObjects(input as unknown as Input)).toEqual([
-                    { key: "typeError", message: `Parsed value is not an Object! Received: ${received}` },
-                ]),
-        );
+        it("rejects null array elements without printing their values", () => {
+            expect(validateArrayOfObjects([null] as unknown as Input)).toEqual([
+                { key: "typeError", message: "Parsed value is not an Object!" },
+            ]);
+        });
+
+        it("rejects nested arrays without printing their values", () => {
+            expect(validateArrayOfObjects([[1]] as unknown as Input)).toEqual([
+                { key: "typeError", message: "Parsed value is not an Object!" },
+            ]);
+        });
+
+        it("rejects dates without printing their values", () => {
+            expect(validateArrayOfObjects([new Date(0)] as unknown as Input)).toEqual([
+                { key: "typeError", message: "Parsed value is not an Object!" },
+            ]);
+        });
     });
 
     describe("getValidationSchemaErrors", () => {
@@ -246,9 +252,9 @@ describe("validation", () => {
             const invalidSchema = [1, 2, 3];
             const result = getValidationSchemaErrors(invalidSchema as unknown as IValidationSchema[], {});
             expect(result).toEqual([
-                { key: "typeError", message: `Object '1' is missing keys: ["key","type","value"]` },
-                { key: "typeError", message: `Object '2' is missing keys: ["key","type","value"]` },
-                { key: "typeError", message: `Object '3' is missing keys: ["key","type","value"]` },
+                { key: "typeError", message: `Object is missing keys: ["key","type","value"]` },
+                { key: "typeError", message: `Object is missing keys: ["key","type","value"]` },
+                { key: "typeError", message: `Object is missing keys: ["key","type","value"]` },
             ]);
         });
 
@@ -256,9 +262,9 @@ describe("validation", () => {
             const invalidSchema = [{}, {}, {}];
             const result = getValidationSchemaErrors(invalidSchema as IValidationSchema[], {});
             expect(result).toEqual([
-                { key: "typeError", message: `Object '{}' is missing keys: ["key","type","value"]` },
-                { key: "typeError", message: `Object '{}' is missing keys: ["key","type","value"]` },
-                { key: "typeError", message: `Object '{}' is missing keys: ["key","type","value"]` },
+                { key: "typeError", message: `Object is missing keys: ["key","type","value"]` },
+                { key: "typeError", message: `Object is missing keys: ["key","type","value"]` },
+                { key: "typeError", message: `Object is missing keys: ["key","type","value"]` },
             ]);
         });
 
@@ -269,7 +275,7 @@ describe("validation", () => {
                 { key: "isStudent", value: true, type: "bool" },
             ];
             const result = getValidationSchemaErrors(invalidSchema as IValidationSchema[], {});
-            expect(result).toEqual([{ key: "isStudent", message: `Type 'bool' is not valid type.` }]);
+            expect(result).toEqual([{ key: "isStudent", message: `Schema type is not supported.` }]);
         });
 
         it("returns non-error result if type mapping is defined", () => {
@@ -298,7 +304,7 @@ describe("validation", () => {
             expect(getValidationSchemaErrors([{ key: "a", type: "string", value: "x", extra: 1 }], {})).toEqual([]));
         it("N-08 reports entry with undefined value as missing value key", () =>
             expect(getValidationSchemaErrors([{ key: "a", type: "string", value: undefined }], {})).toEqual([
-                { key: "typeError", message: `Object '{"key":"a","type":"string"}' is missing keys: ["value"]` },
+                { key: "typeError", message: `Object is missing keys: ["value"]` },
             ]));
         it("returns empty array for empty schema", () => expect(getValidationSchemaErrors([], {})).toEqual([]));
 
@@ -310,7 +316,7 @@ describe("validation", () => {
             }] as unknown as IValidationSchema[];
 
             expect(getValidationSchemaErrors(schema, {})).toEqual([
-                { key: "typeError", message: `Object '{"key":"a","value":1}' is missing keys: ["type"]` },
+                { key: "typeError", message: `Object is missing keys: ["type"]` },
             ]);
         });
 
@@ -369,7 +375,7 @@ describe("validation", () => {
                 result: { name: "David", isStudent: true },
                 errors: [{
                     key: "age",
-                    message: "Value 'undefined' of type 'undefined' is not assignable to type 'number'",
+                    message: "Value of type 'undefined' is not assignable to type 'number'",
                 }],
             });
         });
@@ -379,7 +385,7 @@ describe("validation", () => {
 
             expect(getValidatedSchema(schema as IValidationSchema[], { bool: "boolean" })).toEqual({
                 result: {},
-                errors: [{ key: "f", message: "Value 'true' of type 'string' is not assignable to type 'bool'" }],
+                errors: [{ key: "f", message: "Value of type 'string' is not assignable to type 'bool'" }],
             });
         });
     });
@@ -393,7 +399,7 @@ describe("validation", () => {
 
         it("reports only missing keys when types are invalid too", () =>
             expect(validateJsonSemantics({ a: "x" }, { required: ["b"], typeValidation: { a: "number" } })).toEqual([
-                { key: "typeError", message: `Object '{"a":"x"}' is missing keys: ["b"]` },
+                { key: "typeError", message: `Object is missing keys: ["b"]` },
             ]));
 
         it("reports every type error in typeValidation order", () =>
@@ -401,11 +407,11 @@ describe("validation", () => {
                 .toEqual([
                     {
                         key: "jsonSemanticError",
-                        message: "Field: a: Value 'x' of type 'string' is not assignable to type 'number'",
+                        message: "Field: a: Value of type 'string' is not assignable to type 'number'",
                     },
                     {
                         key: "jsonSemanticError",
-                        message: "Field: b: Value 'y' of type 'string' is not assignable to type 'boolean'",
+                        message: "Field: b: Value of type 'string' is not assignable to type 'boolean'",
                     },
                 ]));
 
@@ -413,7 +419,7 @@ describe("validation", () => {
             expect(validateJsonSemantics({ enabled: "yes" }, { typeValidation: { enabled: "boolean" } })).toEqual([
                 {
                     key: "jsonSemanticError",
-                    message: "Field: enabled: Value 'yes' of type 'string' is not assignable to type 'boolean'",
+                    message: "Field: enabled: Value of type 'string' is not assignable to type 'boolean'",
                 },
             ]));
 
@@ -421,7 +427,7 @@ describe("validation", () => {
             expect(validateJsonSemantics({ enabled: false }, { typeValidation: { enabled: "boolean" } })).toEqual([]);
             expect(validateJsonSemantics({ enabled: false }, { typeValidation: { enabled: "string" } })).toEqual([{
                 key: "jsonSemanticError",
-                message: "Field: enabled: Value 'false' of type 'boolean' is not assignable to type 'string'",
+                message: "Field: enabled: Value of type 'boolean' is not assignable to type 'string'",
             }]);
         });
 
@@ -429,7 +435,7 @@ describe("validation", () => {
             expect(validateJsonSemantics({ count: 0 }, { typeValidation: { count: "number" } })).toEqual([]);
             expect(validateJsonSemantics({ count: 0 }, { typeValidation: { count: "string" } })).toEqual([{
                 key: "jsonSemanticError",
-                message: "Field: count: Value '0' of type 'number' is not assignable to type 'string'",
+                message: "Field: count: Value of type 'number' is not assignable to type 'string'",
             }]);
         });
 
@@ -437,7 +443,7 @@ describe("validation", () => {
             expect(validateJsonSemantics({ name: "" }, { typeValidation: { name: "string" } })).toEqual([]);
             expect(validateJsonSemantics({ name: "" }, { typeValidation: { name: "number" } })).toEqual([{
                 key: "jsonSemanticError",
-                message: "Field: name: Value '' of type 'string' is not assignable to type 'number'",
+                message: "Field: name: Value of type 'string' is not assignable to type 'number'",
             }]);
         });
 
@@ -445,12 +451,12 @@ describe("validation", () => {
             expect(validateJsonSemantics({ a: null } as unknown as InputObject, { typeValidation: { a: "string" } }))
                 .toEqual([{
                     key: "jsonSemanticError",
-                    message: "Field: a: Value 'null' of type 'object' is not assignable to type 'string'",
+                    message: "Field: a: Value of type 'object' is not assignable to type 'string'",
                 }]));
 
         it("N-08 reports required key with undefined value", () =>
             expect(validateJsonSemantics({ a: undefined }, { required: ["a"] })).toEqual([
-                { key: "typeError", message: `Object '{}' is missing keys: ["a"]` },
+                { key: "typeError", message: `Object is missing keys: ["a"]` },
             ]));
 
         it("N-13 always returns an array", () => {
@@ -470,7 +476,7 @@ describe("validation", () => {
             expect(validate(source, { required: ["six"] })).toEqual({
                 errors: [{
                     key: "typeError",
-                    message: `Object '{"one":2,"three":"four","fifth":true}' is missing keys: ["six"]`,
+                    message: `Object is missing keys: ["six"]`,
                 }],
             });
         });
@@ -485,7 +491,7 @@ describe("validation", () => {
             expect(validate(source, { typeValidation: { three: "number" } })).toEqual({
                 errors: [{
                     key: "jsonSemanticError",
-                    message: "Field: three: Value 'four' of type 'string' is not assignable to type 'number'",
+                    message: "Field: three: Value of type 'string' is not assignable to type 'number'",
                 }],
             });
         });
@@ -519,14 +525,14 @@ describe("validation", () => {
 
         it("reports only the element with missing key", () =>
             expect(validate([{ a: 1 }, { b: 2 }], { required: ["a"] })).toEqual({
-                errors: [{ key: "typeError", message: `Object '{"b":2}' is missing keys: ["a"]` }],
+                errors: [{ key: "typeError", message: `Object is missing keys: ["a"]` }],
             }));
 
         it("reports type error per element", () =>
             expect(validate([{ a: 1 }, { a: "x" }], { typeValidation: { a: "number" } })).toEqual({
                 errors: [{
                     key: "jsonSemanticError",
-                    message: "Field: a: Value 'x' of type 'string' is not assignable to type 'number'",
+                    message: "Field: a: Value of type 'string' is not assignable to type 'number'",
                 }],
             }));
     });
@@ -548,7 +554,7 @@ describe("validation", () => {
             const source = [1, "string", true];
             const result = validateKeyValueTypeSchema(source as unknown as IValidationSchema[], {});
             expect(result).toEqual({
-                errors: [{ key: "typeError", message: `Parsed value is not an Object! Received: [1,"string",true]` }],
+                errors: [{ key: "typeError", message: `Parsed value is not an Object!` }],
             });
         });
 
@@ -559,7 +565,7 @@ describe("validation", () => {
             ];
             const result = validateKeyValueTypeSchema(source as IValidationSchema[], {});
             expect(result).toEqual({
-                errors: [{ key: "typeError", message: `Object '{"key":"age","value":25}' is missing keys: ["type"]` }],
+                errors: [{ key: "typeError", message: `Object is missing keys: ["type"]` }],
             });
         });
 
@@ -573,8 +579,8 @@ describe("validation", () => {
             expect(result).toEqual({
                 result: { name: "Jan" },
                 errors: [
-                    { key: "age", message: "Value '25' of type 'string' is not assignable to type 'number'" },
-                    { key: "isStudent", message: "Value 'true' of type 'string' is not assignable to type 'boolean'" },
+                    { key: "age", message: "Value of type 'string' is not assignable to type 'number'" },
+                    { key: "isStudent", message: "Value of type 'string' is not assignable to type 'boolean'" },
                 ],
             });
         });
@@ -596,7 +602,7 @@ describe("validation", () => {
             expect(validateKeyValueTypeSchema([{ key: "a", type: "string", value: undefined }], {})).toEqual({
                 errors: [{
                     key: "typeError",
-                    message: `Object '{"key":"a","type":"string"}' is missing keys: ["value"]`,
+                    message: `Object is missing keys: ["value"]`,
                 }],
             }));
     });
@@ -609,12 +615,12 @@ describe("validation", () => {
             expect(hasCorrectType({ key: "x", type: "object", value: new Date() })).toEqual(true);
         });
 
-        it("N-09 getValidatedSchema prints object values as [object Object]", () =>
+        it("omits object values from schema type errors", () =>
             expect(getValidatedSchema([{ key: "p", type: "string", value: { x: 1 } }])).toEqual({
                 result: {},
                 errors: [{
                     key: "p",
-                    message: "Value '[object Object]' of type 'object' is not assignable to type 'string'",
+                    message: "Value of type 'object' is not assignable to type 'string'",
                 }],
             }));
 

@@ -10,7 +10,7 @@ describe("validateOrExit", () => {
 
     afterEach(() => jest.restoreAllMocks());
 
-    it("shows constraints and distinguishes missing, empty, and whitespace values", () => {
+    it("shows constraints without exposing missing, empty, or whitespace values", () => {
         const env = getEnvironmentVariables({ EMPTY: "", SPACE: " \n", MODE: "C", PORT: "701" });
         env.stringRequired("HOST");
         env.stringRequired("EMPTY");
@@ -21,11 +21,11 @@ describe("validateOrExit", () => {
         expect(() => env.validateOrExit()).toThrow("Process exited");
         expect(console.error).toHaveBeenCalledWith(expect.stringContaining([
             "Missing or invalid required variables:",
-            "  - HOST - required, type: string, current: <missing>",
-            "  - EMPTY - required, type: string, current: \"\"",
-            "  - SPACE - required, type: integer, current: \" \\n\"",
-            "  - MODE - required, type: string, oneOf: [\"A\",\"B\"], current: \"C\"",
-            "  - PORT - required, type: integer, min: 5, max: 700, current: \"701\"",
+            "  - HOST - required, type: string",
+            "  - EMPTY - required, type: string",
+            "  - SPACE - required, type: integer",
+            "  - MODE - required, type: string, oneOf: [\"A\",\"B\"]",
+            "  - PORT - required, type: integer, min: 5, max: 700",
         ].join("\n")));
     });
 
@@ -41,10 +41,10 @@ describe("validateOrExit", () => {
             "Invalid environment configuration",
             "",
             "Missing or invalid required variables:",
-            "  - MIN - required, type: integer, min: 5, current: <missing>",
-            "  - MAX - required, type: integer, max: 700, current: <missing>",
-            "  - DEBUG - required, type: boolean, allowed: true, false, 1, 0 (case-insensitive), current: <missing>",
-            "  - RATIO - required, type: float, current: <missing>",
+            "  - MIN - required, type: integer, min: 5",
+            "  - MAX - required, type: integer, max: 700",
+            "  - DEBUG - required, type: boolean, allowed: true, false, 1, 0 (case-insensitive)",
+            "  - RATIO - required, type: float",
         ].join("\n"));
     });
 
@@ -59,7 +59,7 @@ describe("validateOrExit", () => {
             "Invalid environment configuration",
             "",
             "Missing or invalid required variables:",
-            "  - VALUE - required, type: string; type: integer, max: 6, current: <missing>",
+            "  - VALUE - required, type: string; type: integer, max: 6",
         ].join("\n"));
     });
 
@@ -84,8 +84,8 @@ describe("validateOrExit", () => {
             "Invalid environment configuration",
             "",
             "Missing or invalid required variables:",
-            "  - LDAP_URL - required, type: string, current: <missing>",
-            "  - LDAP_BIND_DN - required, type: string, current: <missing>",
+            "  - LDAP_URL - required, type: string",
+            "  - LDAP_BIND_DN - required, type: string",
         ].join("\n"));
         expect(process.exit).toHaveBeenCalledTimes(1);
         expect(process.exit).toHaveBeenCalledWith(1);
@@ -103,7 +103,7 @@ describe("validateOrExit", () => {
             "Invalid environment configuration",
             "",
             "Validation errors:",
-            "  - PORT: Value 'abc' is not a safe integer",
+            "  - PORT: Value is not a safe integer",
         ].join("\n"));
         expect(process.exit).toHaveBeenCalledWith(1);
     });
@@ -118,16 +118,16 @@ describe("validateOrExit", () => {
             "Invalid environment configuration",
             "",
             "Missing or invalid required variables:",
-            "  - HOST - required, type: string, current: <missing>",
-            "  - PORT - required, type: integer, min: 1, max: 65535, current: \"0\"",
+            "  - HOST - required, type: string",
+            "  - PORT - required, type: integer, min: 1, max: 65535",
             "",
             "Validation errors:",
-            "  - PORT: Value '0' is not a safe integer between 1 and 65535",
+            "  - PORT: Value is not a safe integer between 1 and 65535",
         ].join("\n"));
         expect(process.exit).toHaveBeenCalledWith(1);
         expect(env.getErrors()).toEqual({
             required: ["HOST", "PORT"],
-            validationErrors: [{ key: "PORT", message: "Value '0' is not a safe integer between 1 and 65535" }],
+            validationErrors: [{ key: "PORT", message: "Value is not a safe integer between 1 and 65535" }],
         });
     });
 });

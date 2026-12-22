@@ -46,7 +46,7 @@ export const getEnvironmentVariables = (environmentData = process.env) => {
         if (value === undefined || !options?.oneOf || options.oneOf.includes(value as T))
             return value as Optional<T>;
 
-        const message = `Value '${value}' is not one of ${JSON.stringify(options.oneOf)}`;
+        const message = `Value is not one of ${JSON.stringify(options.oneOf)}`;
         if (!validationErrors.some(error => error.key === property && error.message === message))
             validationErrors.push({ key: property, message });
 
@@ -64,7 +64,7 @@ export const getEnvironmentVariables = (environmentData = process.env) => {
             return;
 
         const result = fn(value.trim());
-        const message = `Value '${value}' is not ${expected}`;
+        const message = `Value is not ${expected}`;
 
         if (result === undefined && !validationErrors.some(e => e.key === property && e.message === message))
             validationErrors.push({ key: property, message });
@@ -160,12 +160,7 @@ export const getEnvironmentVariables = (environmentData = process.env) => {
         if (errors.required.length > 0) {
             sections.push([
                 "Missing or invalid required variables:",
-                ...errors.required.map(name => {
-                    const current = environmentData[name];
-                    return `  - ${name} - required, ${[...requiredHelp.get(name)!].join("; ")}, current: ${
-                        current === undefined ? "<missing>" : JSON.stringify(current)
-                    }`;
-                }),
+                ...errors.required.map(name => `  - ${name} - required, ${[...requiredHelp.get(name)!].join("; ")}`),
             ].join("\n"));
         }
 

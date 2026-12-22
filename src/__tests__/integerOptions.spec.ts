@@ -17,8 +17,8 @@ describe("integer bounds", () => {
         expect(env.integer("BELOW", options)).toBeUndefined();
         expect(env.integer("ABOVE", options)).toBeUndefined();
         expect(env.validationErrors).toEqual([
-            { key: "BELOW", message: "Value '-1' is not a safe integer between 0 and 10" },
-            { key: "ABOVE", message: "Value '11' is not a safe integer between 0 and 10" },
+            { key: "BELOW", message: "Value is not a safe integer between 0 and 10" },
+            { key: "ABOVE", message: "Value is not a safe integer between 0 and 10" },
         ]);
     });
 
@@ -31,8 +31,8 @@ describe("integer bounds", () => {
         expect(env.integerRequired("BELOW", options)).toBeUndefined();
         expect(env.integerRequired("ABOVE", options)).toBeUndefined();
         expect(env.validationErrors).toEqual([
-            { key: "BELOW", message: "Value '-1' is not a safe integer between 0 and 10" },
-            { key: "ABOVE", message: "Value '11' is not a safe integer between 0 and 10" },
+            { key: "BELOW", message: "Value is not a safe integer between 0 and 10" },
+            { key: "ABOVE", message: "Value is not a safe integer between 0 and 10" },
         ]);
     });
 
@@ -53,8 +53,8 @@ describe("integer bounds", () => {
         expect(env.integer("ZERO", { min: 1 })).toBeUndefined();
         expect(env.integer("ZERO", { max: -1 })).toBeUndefined();
         expect(env.validationErrors.slice(-2)).toEqual([
-            { key: "ZERO", message: `Value '0' is not a safe integer between 1 and ${Number.MAX_SAFE_INTEGER}` },
-            { key: "ZERO", message: `Value '0' is not a safe integer between ${Number.MIN_SAFE_INTEGER} and -1` },
+            { key: "ZERO", message: `Value is not a safe integer between 1 and ${Number.MAX_SAFE_INTEGER}` },
+            { key: "ZERO", message: `Value is not a safe integer between ${Number.MIN_SAFE_INTEGER} and -1` },
         ]);
     });
 

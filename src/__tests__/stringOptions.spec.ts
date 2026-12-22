@@ -18,7 +18,7 @@ describe("string oneOf", () => {
         expect(env.string("MODE", { oneOf: ["A", "B"] })).toBeUndefined();
         expect(env.getErrors()).toEqual({
             required: [],
-            validationErrors: [{ key: "MODE", message: "Value ' A ' is not one of [\"A\",\"B\"]" }],
+            validationErrors: [{ key: "MODE", message: "Value is not one of [\"A\",\"B\"]" }],
         });
         expect(env.string("MODE", { oneOf: [" A "] })).toBe(" A ");
     });
