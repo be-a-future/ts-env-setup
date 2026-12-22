@@ -1,5 +1,16 @@
 # Changelog
 
+## [2.1.0](https://github.com/be-a-future/ts-env-setup/compare/v2.0.1...v2.1.0) (2026-12-22)
+
+
+### Features
+
+* defaultsTo second optional argument, closes [#9](https://github.com/be-a-future/ts-env-setup/issues/9) ([566636b](https://github.com/be-a-future/ts-env-setup/commit/566636b6330d49478b3c44f24df04414fe718dde))
+* nicer readme ([7ca14f2](https://github.com/be-a-future/ts-env-setup/commit/7ca14f266a7a6b909bf8c5858f6c9eb62d8bc0de))
+* string and integer optional properties ([57bbeb4](https://github.com/be-a-future/ts-env-setup/commit/57bbeb48e38aaa724877584f278b7a48be5f547c))
+* string and integer optional properties ([c12e384](https://github.com/be-a-future/ts-env-setup/commit/c12e384b36ac4fd32eee2a4b0c740b6f4b762657))
+* validateOrExit method ([0e89a09](https://github.com/be-a-future/ts-env-setup/commit/0e89a09d724ff15ee098492971eb82a103637bc9))
+
 ## [2.0.1](https://github.com/be-a-future/ts-env-setup/compare/v2.0.0...v2.0.1) (2026-12-22)
 
 
