@@ -5,7 +5,11 @@ Read environment variables as typed values, set defaults, and catch configuratio
 ```ts
 const port = env.integer("PORT", { min: 1, max: 65535, defaultsTo: 8080 });
 const host = env.stringRequired("HOST");
-env.validateOrExit();
+const report = env.getErrorReport();
+if (report) {
+    console.error(report);
+    process.exit(1);
+}
 ```
 
 ## Install
@@ -32,7 +36,11 @@ const config = {
     mode: env.string("MODE", { oneOf: ["development", "production"], defaultsTo: "development" }),
 };
 
-env.validateOrExit();
+const report = env.getErrorReport();
+if (report) {
+    console.error(report);
+    process.exit(1);
+}
 
 // Start your app using config.
 ```
@@ -43,7 +51,7 @@ With `HOST=localhost`, the config is:
 { "host": "localhost", "port": 8080, "debug": false, "mode": "development" }
 ```
 
-With `HOST` missing and `PORT=70000`, validation prints:
+With `HOST` missing and `PORT=70000`, the example prints:
 
 ```text
 Invalid environment configuration
@@ -55,7 +63,7 @@ Validation errors:
   - PORT: Value is not a safe integer between 1 and 65535
 ```
 
-It then exits with status `1`, without a stack trace. Valid configuration returns `true` and startup continues.
+The example then exits with status `1`, without a stack trace. When configuration is valid, `getErrorReport()` returns `undefined` and startup continues. The library itself does not log or exit.
 
 The library reads `process.env`; load any `.env` files before reading your config.
 
@@ -142,13 +150,17 @@ Bounds are inclusive. An omitted `min` uses `Number.MIN_SAFE_INTEGER`; an omitte
 
 ## Handle validation errors
 
-### Stop startup with `validateOrExit()`
+### Get a readable report with `getErrorReport()`
 
 ```ts
-env.validateOrExit();
+const report = env.getErrorReport();
+if (report) {
+    console.error(report);
+    process.exit(1);
+}
 ```
 
-Call after all getters. Returns `true` when valid. If there are missing or invalid required variables, or any collected validation errors, it calls `console.error()` with a formatted report and then `process.exit(1)`.
+Call after all getters. Returns a formatted string if there are missing or invalid required variables, or any collected validation errors. Returns `undefined` when valid. It does not log, throw, or exit; your application decides whether to display the report, throw an error, or stop startup.
 
 Required entries include the expected type and configured constraints:
 
@@ -179,7 +191,7 @@ if (required.length > 0 || validationErrors.length > 0) {
 
 Required values are checked again on every call. If a name was read with several required getters, it fails when any of those requirements fail.
 
-Validation errors accumulate from getters and JSON helpers. Fixing an environment value does not clear an error already collected. Repeating the same scalar error with the same key and constraint does not add a duplicate. Neither `getErrors()` nor `validateOrExit()` adds validation errors while checking required values.
+Validation errors accumulate from getters and JSON helpers. Fixing an environment value does not clear an error already collected. Repeating the same scalar error with the same key and constraint does not add a duplicate. Neither `getErrors()` nor `getErrorReport()` adds validation errors while checking required values.
 
 ## Read arrays
 
@@ -215,7 +227,11 @@ const features = env.jsonValidation(JSON.parse(env.stringRequired("FEATURES")), 
     typeValidation: { maxUsers: "number", beta: "boolean" },
 });
 
-env.validateOrExit();
+const report = env.getErrorReport();
+if (report) {
+    console.error(report);
+    process.exit(1);
+}
 ```
 
 `jsonValidation(data, rules)` accepts an object or an array of objects. Rules apply to every object:

@@ -174,14 +174,11 @@ export const getEnvironmentVariables = (environmentData = process.env) => {
         return sections.join("\n\n");
     };
 
-    const validateOrExit = (): true => {
+    const getErrorReport = (): string | undefined => {
         const errors = getErrors();
-        if (errors.required.length > 0 || errors.validationErrors.length > 0) {
-            console.error(formatErrorReport(errors));
-            process.exit(1);
-        }
-
-        return true;
+        return errors.required.length > 0 || errors.validationErrors.length > 0
+            ? formatErrorReport(errors)
+            : undefined;
     };
 
     const collectRequired = <T>(
@@ -276,9 +273,8 @@ export const getEnvironmentVariables = (environmentData = process.env) => {
         floatRequired: collectRequired(float, readFloat, "type: float"),
         /** @deprecated Use `integerRequired`. */
         numberRequired: integerRequired,
-        /** @deprecated Use `validateOrExit` which handles and print errors in a more useful way */
         getErrors,
-        validateOrExit,
+        getErrorReport,
         validationErrors,
     };
 };

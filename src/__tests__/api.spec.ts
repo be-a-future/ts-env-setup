@@ -26,6 +26,7 @@ describe("public API surface", () => {
             "booleanRequired",
             "float",
             "floatRequired",
+            "getErrorReport",
             "getErrors",
             "integer",
             "integerRequired",
@@ -35,7 +36,6 @@ describe("public API surface", () => {
             "numberRequired",
             "string",
             "stringRequired",
-            "validateOrExit",
             "validationErrors",
         ]);
     });

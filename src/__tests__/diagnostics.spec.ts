@@ -4,13 +4,17 @@ describe("diagnostic values", () => {
     beforeEach(() => {
         jest.spyOn(console, "error").mockImplementation(() => {});
         jest.spyOn(process, "exit").mockImplementation(() => {
-            throw new Error("Process exited");
+            throw new Error("Unexpected process exit");
         });
     });
 
-    afterEach(() => jest.restoreAllMocks());
+    afterEach(() => {
+        expect(console.error).not.toHaveBeenCalled();
+        expect(process.exit).not.toHaveBeenCalled();
+        jest.restoreAllMocks();
+    });
 
-    it("omits scalar values from collected errors and printed reports", () => {
+    it("omits scalar values from collected errors and formatted reports", () => {
         const secret = "private-value-never-log-this";
         const env = getEnvironmentVariables({ TOKEN: secret, PORT: secret, DEBUG: secret, RATIO: secret });
         env.stringRequired("TOKEN", { oneOf: ["development", "production"] });
@@ -20,10 +24,8 @@ describe("diagnostic values", () => {
 
         expect(env.validationErrors).toHaveLength(4);
         expect(JSON.stringify(env.getErrors())).not.toContain(secret);
-        expect(() => env.validateOrExit()).toThrow("Process exited");
-        expect(console.error).toHaveBeenCalledTimes(1);
-        expect(console.error).not.toHaveBeenCalledWith(expect.stringContaining(secret));
-        expect(console.error).toHaveBeenCalledWith(
+        expect(env.getErrorReport()).not.toContain(secret);
+        expect(env.getErrorReport()).toEqual(
             expect.stringContaining("PORT - required, type: integer, min: 5, max: 700"),
         );
     });
@@ -40,9 +42,7 @@ describe("diagnostic values", () => {
 
         expect(env.validationErrors).toHaveLength(6);
         expect(JSON.stringify(env.getErrors())).not.toContain(secret);
-        expect(() => env.validateOrExit()).toThrow("Process exited");
-        expect(console.error).toHaveBeenCalledTimes(1);
-        expect(console.error).not.toHaveBeenCalledWith(expect.stringContaining(secret));
-        expect(process.exit).toHaveBeenCalledWith(1);
+        expect(env.getErrorReport()).not.toContain(secret);
+        expect(process.exit).not.toHaveBeenCalled();
     });
 });
