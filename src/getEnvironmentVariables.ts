@@ -9,14 +9,21 @@ import {
 
 type Optional<T> = T | undefined;
 
-export type StringOptions<T extends string = string> = {
-    oneOf?: readonly T[];
+export type DefaultOptions<T> = {
+    defaultsTo?: T;
 };
 
-export type IntegerOptions = {
+export type FloatOptions = DefaultOptions<number>;
+export type BoolOptions = DefaultOptions<boolean>;
+
+export interface StringOptions<T extends string = string> extends DefaultOptions<NoInfer<T>> {
+    oneOf?: readonly T[];
+}
+
+export interface IntegerOptions extends DefaultOptions<number> {
     min?: number;
     max?: number;
-};
+}
 
 export const getEnvironmentVariables = (environmentData = process.env) => {
     // name in first request order, readers of the required getters it was requested with
@@ -30,8 +37,12 @@ export const getEnvironmentVariables = (environmentData = process.env) => {
         requiredHelp.set(name, descriptions);
     };
 
-    const string = <const T extends string = string>(property: string, options?: StringOptions<T>): Optional<T> => {
-        const value = environmentData[property];
+    const string = <const T extends string = string>(
+        property: string,
+        options?: StringOptions<T>,
+    ): Optional<T> => {
+        const raw = environmentData[property];
+        const value = (raw || options?.defaultsTo) ?? raw;
         if (value === undefined || !options?.oneOf || options.oneOf.includes(value as T))
             return value as Optional<T>;
 
@@ -42,8 +53,13 @@ export const getEnvironmentVariables = (environmentData = process.env) => {
         return;
     };
 
-    const parse = <T>(property: string, fn: (value: string) => Optional<T>, expected: string): Optional<T> => {
-        const value = string(property);
+    const parse = <T>(
+        property: string,
+        fn: (value: string) => Optional<T>,
+        expected: string,
+        defaultsTo?: T,
+    ): Optional<T> => {
+        const value = environmentData[property] || (defaultsTo === undefined ? undefined : String(defaultsTo));
         if (!value)
             return;
 
@@ -92,7 +108,7 @@ export const getEnvironmentVariables = (environmentData = process.env) => {
     };
 
     const integer = (property: string, options: IntegerOptions = {}): Optional<number> => {
-        const n = parse(property, readInteger, "a safe integer");
+        const n = parse(property, readInteger, "a safe integer", options.defaultsTo);
         if (n === undefined)
             return;
 
@@ -102,10 +118,13 @@ export const getEnvironmentVariables = (environmentData = process.env) => {
             `a safe integer between ${options.min ?? Number.MIN_SAFE_INTEGER} and ${
                 options.max ?? Number.MAX_SAFE_INTEGER
             }`,
+            options.defaultsTo,
         );
     };
-    const float = (property: string): Optional<number> => parse(property, readFloat, "a number");
-    const boolean = (property: string): Optional<boolean> => parse(property, readBoolean, "a boolean");
+    const float = (property: string, options: FloatOptions = {}): Optional<number> =>
+        parse(property, readFloat, "a number", options.defaultsTo);
+    const boolean = (property: string, options: BoolOptions = {}): Optional<boolean> =>
+        parse(property, readBoolean, "a boolean", options.defaultsTo);
 
     const array = <T>(property: string, mapFunction: (bits: string[]) => T) => getArray(property).map(mapFunction);
 
@@ -206,7 +225,7 @@ export const getEnvironmentVariables = (environmentData = process.env) => {
         return result.result;
     };
 
-    const integerRequired = (name: string, options: IntegerOptions = {}): number => {
+    const integerRequired = (name: string, options: Omit<IntegerOptions, "defaultsTo"> = {}): number => {
         const reads = required.get(name) ?? [];
         reads.push(value => readBoundedInteger(value.trim(), options));
         required.set(name, reads);
@@ -219,10 +238,13 @@ export const getEnvironmentVariables = (environmentData = process.env) => {
             ].join(", "),
         );
 
-        return integer(name, options) as number;
+        return integer(name, { min: options.min, max: options.max }) as number;
     };
 
-    const stringRequired = <const T extends string = string>(name: string, options?: StringOptions<T>): T => {
+    const stringRequired = <const T extends string = string>(
+        name: string,
+        options?: Omit<StringOptions<T>, "defaultsTo">,
+    ): T => {
         const reads = required.get(name) ?? [];
         if (options?.oneOf) {
             const allowed = options.oneOf;
@@ -236,7 +258,7 @@ export const getEnvironmentVariables = (environmentData = process.env) => {
                 : "type: string",
         );
 
-        return string(name, options) as T;
+        return string(name, { oneOf: options?.oneOf }) as T;
     };
 
     return {
@@ -259,6 +281,7 @@ export const getEnvironmentVariables = (environmentData = process.env) => {
         floatRequired: collectRequired(float, readFloat, "type: float"),
         /** @deprecated Use `integerRequired`. */
         numberRequired: integerRequired,
+        /** @deprecated Use `validateOrExit` which handles and print errors in a more useful way */
         getErrors,
         validateOrExit,
         validationErrors,

@@ -31,7 +31,7 @@ describe("validateOrExit", () => {
 
     it("shows types and partial bounds for missing numeric and boolean variables", () => {
         const env = getEnvironmentVariables({});
-        env.numberRequired("MIN", { min: 5 });
+        env.integerRequired("MIN", { min: 5 });
         env.integerRequired("MAX", { max: 700 });
         env.booleanRequired("DEBUG");
         env.floatRequired("RATIO");
@@ -52,7 +52,7 @@ describe("validateOrExit", () => {
         const env = getEnvironmentVariables({});
         env.stringRequired("VALUE");
         env.integerRequired("VALUE", { max: 6 });
-        env.numberRequired("VALUE", { max: 6 });
+        env.integerRequired("VALUE", { max: 6 });
 
         expect(() => env.validateOrExit()).toThrow("Process exited");
         expect(console.error).toHaveBeenCalledWith([

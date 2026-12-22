@@ -22,20 +22,6 @@ describe("integer bounds", () => {
         ]);
     });
 
-    it("number accepts inclusive bounds and rejects values outside them", () => {
-        const env = getEnvironmentVariables({ MIN: " 0 ", MAX: "10", BELOW: "-1", ABOVE: "11" });
-        const options: IntegerOptions = { min: 0, max: 10 };
-        expect(env.number("MIN", options)).toBe(0);
-        expect(env.number("MAX", options)).toBe(10);
-        expect(env.number("BELOW", options)).toBeUndefined();
-        expect(env.number("BELOW", options)).toBeUndefined();
-        expect(env.number("ABOVE", options)).toBeUndefined();
-        expect(env.validationErrors).toEqual([
-            { key: "BELOW", message: "Value '-1' is not a safe integer between 0 and 10" },
-            { key: "ABOVE", message: "Value '11' is not a safe integer between 0 and 10" },
-        ]);
-    });
-
     it("integerRequired accepts inclusive bounds and rejects values outside them", () => {
         const env = getEnvironmentVariables({ MIN: " 0 ", MAX: "10", BELOW: "-1", ABOVE: "11" });
         const options: IntegerOptions = { min: 0, max: 10 };
@@ -44,20 +30,6 @@ describe("integer bounds", () => {
         expect(env.integerRequired("BELOW", options)).toBeUndefined();
         expect(env.integerRequired("BELOW", options)).toBeUndefined();
         expect(env.integerRequired("ABOVE", options)).toBeUndefined();
-        expect(env.validationErrors).toEqual([
-            { key: "BELOW", message: "Value '-1' is not a safe integer between 0 and 10" },
-            { key: "ABOVE", message: "Value '11' is not a safe integer between 0 and 10" },
-        ]);
-    });
-
-    it("numberRequired accepts inclusive bounds and rejects values outside them", () => {
-        const env = getEnvironmentVariables({ MIN: " 0 ", MAX: "10", BELOW: "-1", ABOVE: "11" });
-        const options: IntegerOptions = { min: 0, max: 10 };
-        expect(env.numberRequired("MIN", options)).toBe(0);
-        expect(env.numberRequired("MAX", options)).toBe(10);
-        expect(env.numberRequired("BELOW", options)).toBeUndefined();
-        expect(env.numberRequired("BELOW", options)).toBeUndefined();
-        expect(env.numberRequired("ABOVE", options)).toBeUndefined();
         expect(env.validationErrors).toEqual([
             { key: "BELOW", message: "Value '-1' is not a safe integer between 0 and 10" },
             { key: "ABOVE", message: "Value '11' is not a safe integer between 0 and 10" },
@@ -98,11 +70,11 @@ describe("integer bounds", () => {
     it("checks every required bound without adding errors during getErrors", () => {
         const env = getEnvironmentVariables({ VALID: " 4 ", OUTSIDE_INNER: "7", OUTSIDE_BOTH: "-1" });
         env.integerRequired("VALID", { min: 0, max: 10 });
-        env.numberRequired("VALID", { min: 4, max: 6 });
+        env.integerRequired("VALID", { min: 4, max: 6 });
         env.integerRequired("OUTSIDE_INNER", { min: 0, max: 10 });
-        env.numberRequired("OUTSIDE_INNER", { min: 4, max: 6 });
+        env.integerRequired("OUTSIDE_INNER", { min: 4, max: 6 });
         env.integerRequired("OUTSIDE_BOTH", { min: 0, max: 10 });
-        env.numberRequired("OUTSIDE_BOTH", { min: 4, max: 6 });
+        env.integerRequired("OUTSIDE_BOTH", { min: 4, max: 6 });
         expect(env.validationErrors).toHaveLength(3);
         expect(env.getErrors().required).toEqual(["OUTSIDE_INNER", "OUTSIDE_BOTH"]);
         expect(env.getErrors().required).toEqual(["OUTSIDE_INNER", "OUTSIDE_BOTH"]);
