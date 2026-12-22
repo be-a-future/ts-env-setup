@@ -281,6 +281,7 @@ export const getEnvironmentVariables = (environmentData = process.env) => {
         floatRequired: collectRequired(float, readFloat, "type: float"),
         /** @deprecated Use `integerRequired`. */
         numberRequired: integerRequired,
+        /** @deprecated Use `validateOrExit` which handles and print errors in a more useful way */
         getErrors,
         validateOrExit,
         validationErrors,
